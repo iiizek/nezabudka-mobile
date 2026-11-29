@@ -1,0 +1,13 @@
+# Указывает, что это корневой файл
+root = true
+
+# Общие настройки для всех файлов
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+# Отступы: табы шириной 4 пробела
+indent_style = tab
+indent_size = 4
+trim_trailing_whitespace = true
