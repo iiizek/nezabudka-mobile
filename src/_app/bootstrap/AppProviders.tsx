@@ -10,10 +10,11 @@ import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
+import { resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
+import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,27 +28,16 @@ const fonts = {
 	[fontFamily.inter700]: Inter_700Bold,
 };
 
-const theme = lightTheme;
-
 const styles = StyleSheet.create({ root: { flex: 1 } });
 
-const navigationTheme = {
-	...DefaultTheme,
-	colors: {
-		...DefaultTheme.colors,
-		primary: theme.colors.ink,
-		background: theme.colors.canvas,
-		card: theme.colors.canvas,
-		text: theme.colors.ink,
-		border: theme.colors.line,
-	},
-};
-
-/** Подключает тему и шрифты; пока шрифты грузятся, приложение остаётся на сплэш-экране. */
+/** Подключает тему и шрифты; пока шрифты и настройки не загружены, приложение остаётся на сплэш-экране. */
 export function AppProviders({ children }: { children: ReactNode }) {
 	const [fontsLoaded, fontsError] = useFonts(fonts);
-	// При ошибке загрузки открываемся с системным шрифтом, а не держим сплэш бесконечно.
-	const ready = fontsLoaded || fontsError != null;
+	const settingsReady = useSettingsHydrated();
+	const themeMode = useSettingsStore((s) => s.themeMode);
+	const systemScheme = useColorScheme();
+	// При ошибке загрузки шрифтов открываемся с системным, а не держим сплэш бесконечно.
+	const ready = (fontsLoaded || fontsError != null) && settingsReady;
 
 	useEffect(() => {
 		if (ready) {
@@ -58,6 +48,20 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	if (!ready) {
 		return null;
 	}
+
+	const theme = resolveScheme(themeMode, systemScheme) === 'dark' ? darkTheme : lightTheme;
+	const navigationTheme = {
+		...DefaultTheme,
+		dark: theme.scheme === 'dark',
+		colors: {
+			...DefaultTheme.colors,
+			primary: theme.colors.ink,
+			background: theme.colors.canvas,
+			card: theme.colors.canvas,
+			text: theme.colors.ink,
+			border: theme.colors.line,
+		},
+	};
 
 	return (
 		<GestureHandlerRootView style={styles.root}>
