@@ -19,10 +19,12 @@ interface IStubScreenProps {
 	headerActions?: ReactNode;
 	description: string;
 	links?: IStubLink[];
+	/** Дополнительное содержимое под ссылками, например временные образцы. */
+	children?: ReactNode;
 }
 
 /** Временный экран: показывает назначение экрана и ссылки на соседние экраны, пока настоящий не сделан. */
-export function StubScreen({ title, headerActions, description, links = [] }: IStubScreenProps) {
+export function StubScreen({ title, headerActions, description, links = [], children }: IStubScreenProps) {
 	const styles = useStyles();
 
 	return (
@@ -36,6 +38,7 @@ export function StubScreen({ title, headerActions, description, links = [] }: IS
 					</Link>
 				))}
 			</Island>
+			{children}
 		</View>
 	);
 }

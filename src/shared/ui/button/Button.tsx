@@ -12,7 +12,11 @@ export function Button({ label, ...props }: IButtonProps) {
 	const styles = useStyles();
 
 	return (
-		<Pressable accessibilityRole='button' {...props} style={styles.button}>
+		<Pressable
+			accessibilityRole='button'
+			{...props}
+			style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+		>
 			<AppText variant='button' color='onPrimary'>
 				{label}
 			</AppText>
@@ -28,5 +32,8 @@ const useStyles = createStyles((t) => ({
 		paddingHorizontal: t.space.lg,
 		borderRadius: t.radius.button,
 		backgroundColor: t.colors.primary,
+	},
+	pressed: {
+		opacity: t.opacity.pressed,
 	},
 }));

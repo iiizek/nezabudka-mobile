@@ -22,7 +22,7 @@ export function TabBarItem({ label, focused, renderIcon, onPress }: ITabBarItemP
 			aria-label={label}
 			aria-selected={focused}
 			onPress={onPress}
-			style={[styles.item, focused && styles.focused]}
+			style={({ pressed }) => [styles.item, focused && styles.focused, pressed && !focused && styles.pressed]}
 		>
 			{renderIcon?.({ focused, color, size: theme.size.icon })}
 			<AppText variant='tabLabel' style={{ color }}>
@@ -43,5 +43,8 @@ const useStyles = createStyles((t) => ({
 	},
 	focused: {
 		backgroundColor: t.colors.navActive,
+	},
+	pressed: {
+		backgroundColor: t.colors.hover,
 	},
 }));

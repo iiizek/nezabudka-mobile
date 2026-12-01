@@ -79,6 +79,11 @@ const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 
 const radius = { field: 9, button: 12, island: 14, sheet: 18 };
 
+const opacity = { pressed: 0.85 };
+
+/** Толщина обводок: `ring` у поля и фокуса, `card` у карточки платежа. */
+const border = { ring: 2, card: 1.5 };
+
 const size = { touch: 44, field: 48, button: 50, icon: 24, iconStroke: 1.75, header: 56, tab: 56 };
 
 /** Семейства шрифтов по начертаниям: Android не выбирает начертание подключённого шрифта по `fontWeight`. */
@@ -103,13 +108,18 @@ const typography = {
 	headerTitle: { fontFamily: fontFamily.exo800, fontSize: 18 },
 	body: { fontFamily: fontFamily.inter400, fontSize: 15, lineHeight: 21 },
 	button: { fontFamily: fontFamily.inter700, fontSize: 15, lineHeight: 20 },
+	cardTitle: { fontFamily: fontFamily.inter600, fontSize: 15, lineHeight: 21 },
+	amount: { fontFamily: fontFamily.exo700, fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'] },
+	caption: { fontFamily: fontFamily.inter400, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+	captionBold: { fontFamily: fontFamily.inter700, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+	label: { fontFamily: fontFamily.inter600, fontSize: 13, lineHeight: 18 },
 	tabLabel: { fontFamily: fontFamily.inter600, fontSize: 12, lineHeight: 16 },
 } satisfies Record<string, TextStyle>;
 
 /** Роли типографики, которые можно передать в `AppText`. */
 export type TypographyVariant = keyof typeof typography;
 
-const shared = { space, radius, size, typography };
+const shared = { space, radius, size, opacity, border, typography };
 
 /** Значения оформления одной схемы: цвета, отступы, радиусы, размеры и типографика. */
 export interface Theme {
@@ -118,6 +128,8 @@ export interface Theme {
 	space: typeof space;
 	radius: typeof radius;
 	size: typeof size;
+	opacity: typeof opacity;
+	border: typeof border;
 	typography: typeof typography;
 }
 

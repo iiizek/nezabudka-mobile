@@ -22,7 +22,11 @@ export function IconButton({ icon, variant = 'plain', color, ...props }: IIconBu
 		<Pressable
 			accessibilityRole='button'
 			{...props}
-			style={[styles.button, variant === 'primary' && styles.primary]}
+			style={({ pressed }) => [
+				styles.button,
+				variant === 'primary' && styles.primary,
+				pressed && (variant === 'primary' ? styles.pressedPrimary : styles.pressedPlain),
+			]}
 		>
 			<Icon icon={icon} color={theme.colors[iconColor]} />
 		</Pressable>
@@ -39,5 +43,11 @@ const useStyles = createStyles((t) => ({
 	},
 	primary: {
 		backgroundColor: t.colors.primary,
+	},
+	pressedPrimary: {
+		opacity: t.opacity.pressed,
+	},
+	pressedPlain: {
+		backgroundColor: t.colors.hover,
 	},
 }));
