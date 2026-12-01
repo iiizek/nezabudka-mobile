@@ -3,7 +3,14 @@ import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, SectionList, View } from 'react-native';
 
-import { getMonthTotals, parseDay, PaymentCard, usePaymentStore, type Payment } from '@/entities/payment';
+import {
+	getMonthTotals,
+	getOverdueTotals,
+	parseDay,
+	PaymentCard,
+	usePaymentStore,
+	type Payment,
+} from '@/entities/payment';
 
 import { AppText } from '@/shared/ui/app-text';
 import { IconButton } from '@/shared/ui/icon-button';
@@ -18,6 +25,7 @@ import {
 	type PaymentFilter,
 } from '../lib/payments.utils';
 import { MonthSummary } from './MonthSummary';
+import { PaymentCardAppear } from './PaymentCardAppear';
 import { PaymentsEmpty } from './PaymentsEmpty';
 import { PaymentsFilter } from './PaymentsFilter';
 import { PaymentsSectionHeader } from './PaymentsSectionHeader';
@@ -26,6 +34,7 @@ import { PaymentUndoSnack } from './PaymentUndoSnack';
 
 const SNACK_TIMEOUT_MS = 6000;
 const REFRESH_DURATION_MS = 500;
+const INTRO_WINDOW_MS = 1000;
 
 interface IUndoSnack {
 	entryId: string;
@@ -40,11 +49,18 @@ export function PaymentsPage() {
 	const [filter, setFilter] = useState<PaymentFilter>('all');
 	const [snack, setSnack] = useState<IUndoSnack | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
+	const [intro, setIntro] = useState(true);
 	const refreshTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const today = new Date();
 	const totals = getMonthTotals(payments, today);
+	const overdue = getOverdueTotals(payments, today);
 	const counts = countByFilter(payments, today);
 	const sections = groupPaymentsByMonth(filterPayments(payments, filter, today), today);
+
+	useEffect(() => {
+		const timer = setTimeout(() => setIntro(false), INTRO_WINDOW_MS);
+		return () => clearTimeout(timer);
+	}, []);
 
 	useEffect(() => {
 		if (!snack) return;
@@ -114,7 +130,7 @@ export function PaymentsPage() {
 			<View style={styles.root}>
 				{header}
 				<ScrollView contentContainerStyle={styles.empty}>
-					<MonthSummary totals={totals} />
+					<MonthSummary totals={totals} overdue={overdue} />
 					<PaymentsEmpty />
 				</ScrollView>
 				{undoSnack}
@@ -133,7 +149,7 @@ export function PaymentsPage() {
 				ItemSeparatorComponent={Separator}
 				ListHeaderComponent={
 					<View style={styles.listHeader}>
-						<MonthSummary totals={totals} />
+						<MonthSummary totals={totals} overdue={overdue} />
 						<PaymentsFilter value={filter} onChange={setFilter} counts={counts} />
 					</View>
 				}
@@ -143,19 +159,21 @@ export function PaymentsPage() {
 					</AppText>
 				}
 				renderSectionHeader={({ section }) => <PaymentsSectionHeader title={section.title} sum={section.sum} />}
-				renderItem={({ item }) => (
-					<PaymentSwipeRow
-						onPay={() => handlePay(item)}
-						onRequestDelete={(close) => handleRequestDelete(item, close)}
-					>
-						<PaymentCard
-							name={item.name}
-							amount={item.amount}
-							currency={item.currency}
-							due={parseDay(item.due)}
-							onPress={() => router.push({ pathname: '/payment/[id]', params: { id: item.id } })}
-						/>
-					</PaymentSwipeRow>
+				renderItem={({ item, index }) => (
+					<PaymentCardAppear index={index} active={intro}>
+						<PaymentSwipeRow
+							onPay={() => handlePay(item)}
+							onRequestDelete={(close) => handleRequestDelete(item, close)}
+						>
+							<PaymentCard
+								name={item.name}
+								amount={item.amount}
+								currency={item.currency}
+								due={parseDay(item.due)}
+								onPress={() => router.push({ pathname: '/payment/[id]', params: { id: item.id } })}
+							/>
+						</PaymentSwipeRow>
+					</PaymentCardAppear>
 				)}
 			/>
 			{undoSnack}

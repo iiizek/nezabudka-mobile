@@ -1,4 +1,6 @@
 import type { Currency, Payment } from '../model/payment.types';
+import { parseDay } from './payment-dates.utils';
+import { getPaymentStatus } from './payment-status.utils';
 
 export interface ICurrencyTotal {
 	currency: Currency;
@@ -30,4 +32,11 @@ export function getMonthTotals(payments: Payment[], today: Date): IMonthTotals {
 	const inMonth = payments.filter((payment) => payment.due.slice(0, 7) === month);
 
 	return { count: inMonth.length, byCurrency: sumByCurrency(inMonth) };
+}
+
+/** Суммирует по валютам просроченные платежи любого месяца; срок сегодня не просрочен. */
+export function getOverdueTotals(payments: Payment[], today: Date): ICurrencyTotal[] {
+	return sumByCurrency(
+		payments.filter((payment) => getPaymentStatus(parseDay(payment.due), today).kind === 'overdue')
+	);
 }

@@ -1,5 +1,5 @@
 import type { Currency, Payment } from '../model/payment.types';
-import { getMonthTotals, sumByCurrency } from './payment-totals.utils';
+import { getMonthTotals, getOverdueTotals, sumByCurrency } from './payment-totals.utils';
 
 const today = new Date(2026, 10, 24, 10, 0);
 
@@ -96,5 +96,43 @@ describe('sumByCurrency', () => {
 
 	it('даёт пустой список для пустого ввода', () => {
 		expect(sumByCurrency([])).toEqual([]);
+	});
+});
+
+describe('getOverdueTotals', () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+		jest.setSystemTime(today);
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	it('включает просрочку прошлого месяца', () => {
+		expect(getOverdueTotals([payment(500, '2026-10-05')], new Date())).toEqual([{ currency: 'RUB', amount: 500 }]);
+	});
+
+	it('не включает платёж со сроком сегодня', () => {
+		expect(getOverdueTotals([payment(100, '2026-11-24')], new Date())).toEqual([]);
+	});
+
+	it('держит порядок рубли, доллары, евро', () => {
+		const result = getOverdueTotals(
+			[payment(15, '2026-11-20', 'USD'), payment(1000, '2026-11-22'), payment(5, '2026-11-01', 'EUR')],
+			new Date()
+		);
+
+		expect(result.map((item) => item.currency)).toEqual(['RUB', 'USD', 'EUR']);
+	});
+
+	it('считает копейки точно', () => {
+		const result = getOverdueTotals([payment(0.1, '2026-11-20'), payment(0.2, '2026-11-21')], new Date());
+
+		expect(result).toEqual([{ currency: 'RUB', amount: 0.3 }]);
+	});
+
+	it('даёт пустой результат без просроченных', () => {
+		expect(getOverdueTotals([payment(100, '2026-11-30')], new Date())).toEqual([]);
 	});
 });

@@ -35,6 +35,11 @@ const lightColors = {
 	tooltip: '#182d48',
 	onTooltip: '#ffffff',
 	scrim: 'rgba(0, 0, 0, 0.4)',
+	heroStart: '#4cc6f1',
+	heroMid: '#81dcff',
+	heroEnd: '#d2f3ff',
+	heroInk: '#000000',
+	heroInk2: 'rgba(0, 0, 0, 0.66)',
 };
 
 /** Цветовые роли схемы оформления; у светлой и тёмной схем один и тот же набор ролей. */
@@ -75,6 +80,11 @@ const darkColors: ThemeColors = {
 	tooltip: '#182d48',
 	onTooltip: '#ffffff',
 	scrim: 'rgba(0, 0, 0, 0.6)',
+	heroStart: '#025066',
+	heroMid: '#10303b',
+	heroEnd: '#0d0d0d',
+	heroInk: '#f4f4f4',
+	heroInk2: 'rgba(244, 244, 244, 0.72)',
 };
 
 const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
@@ -86,7 +96,10 @@ const opacity = { pressed: 0.85 };
 /** Толщина обводок: `ring` у поля и фокуса, `card` у карточки платежа. */
 const border = { ring: 2, card: 1.5 };
 
-const size = { touch: 44, field: 48, button: 50, icon: 24, iconStroke: 1.75, header: 56, tab: 56 };
+/** Длительности анимаций в миллисекундах. */
+const duration = { fast: 150, base: 300, slow: 700 };
+
+const size = { touch: 44, field: 48, button: 50, icon: 24, iconSmall: 16, iconStroke: 1.75, header: 56, tab: 56 };
 
 /** Семейства шрифтов по начертаниям: Android не выбирает начертание подключённого шрифта по `fontWeight`. */
 export const fontFamily = {
@@ -111,6 +124,7 @@ const typography = {
 	body: { fontFamily: fontFamily.inter400, fontSize: 15, lineHeight: 21 },
 	button: { fontFamily: fontFamily.inter700, fontSize: 15, lineHeight: 20 },
 	cardTitle: { fontFamily: fontFamily.inter600, fontSize: 15, lineHeight: 21 },
+	heroAmount: { fontFamily: fontFamily.exo800, fontSize: 30, lineHeight: 34, fontVariant: ['tabular-nums'] },
 	amount: { fontFamily: fontFamily.exo700, fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'] },
 	caption: { fontFamily: fontFamily.inter400, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
 	captionBold: { fontFamily: fontFamily.inter700, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
@@ -121,7 +135,7 @@ const typography = {
 /** Роли типографики, которые можно передать в `AppText`. */
 export type TypographyVariant = keyof typeof typography;
 
-const shared = { space, radius, size, opacity, border, typography };
+const shared = { space, radius, size, opacity, border, duration, typography };
 
 /** Значения оформления одной схемы: цвета, отступы, радиусы, размеры и типографика. */
 export interface Theme {
@@ -132,6 +146,7 @@ export interface Theme {
 	size: typeof size;
 	opacity: typeof opacity;
 	border: typeof border;
+	duration: typeof duration;
 	typography: typeof typography;
 }
 
