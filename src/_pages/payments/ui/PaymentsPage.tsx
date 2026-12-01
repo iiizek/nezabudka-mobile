@@ -1,30 +1,102 @@
 import IconPlus from '@tabler/icons-react-native/IconPlus';
-import { Link, router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, SectionList, View } from 'react-native';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, RefreshControl, ScrollView, SectionList, View } from 'react-native';
 
-import { getMonthTotals, parseDay, PaymentCard, usePaymentStore } from '@/entities/payment';
+import { getMonthTotals, parseDay, PaymentCard, usePaymentStore, type Payment } from '@/entities/payment';
 
 import { AppText } from '@/shared/ui/app-text';
 import { IconButton } from '@/shared/ui/icon-button';
 import { ScreenHeader } from '@/shared/ui/screen-header';
 import { createStyles } from '@/shared/ui/theme';
 
-import { countByFilter, filterPayments, groupPaymentsByMonth, type PaymentFilter } from '../lib/payments.utils';
+import {
+	countByFilter,
+	filterPayments,
+	formatPaidMessage,
+	groupPaymentsByMonth,
+	type PaymentFilter,
+} from '../lib/payments.utils';
 import { MonthSummary } from './MonthSummary';
 import { PaymentsEmpty } from './PaymentsEmpty';
 import { PaymentsFilter } from './PaymentsFilter';
 import { PaymentsSectionHeader } from './PaymentsSectionHeader';
+import { PaymentSwipeRow } from './PaymentSwipeRow';
+import { PaymentUndoSnack } from './PaymentUndoSnack';
+
+const SNACK_TIMEOUT_MS = 6000;
+const REFRESH_DURATION_MS = 500;
+
+interface IUndoSnack {
+	entryId: string;
+	paymentId: string;
+	message: string;
+}
 
 /** Экран «Платежи»: итог месяца, фильтр и платежи по месяцам. */
 export function PaymentsPage() {
 	const styles = useStyles();
 	const payments = usePaymentStore((state) => state.payments);
 	const [filter, setFilter] = useState<PaymentFilter>('all');
+	const [snack, setSnack] = useState<IUndoSnack | null>(null);
+	const [refreshing, setRefreshing] = useState(false);
+	const refreshTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const today = new Date();
 	const totals = getMonthTotals(payments, today);
 	const counts = countByFilter(payments, today);
 	const sections = groupPaymentsByMonth(filterPayments(payments, filter, today), today);
+
+	useEffect(() => {
+		if (!snack) return;
+		const timer = setTimeout(() => setSnack(null), SNACK_TIMEOUT_MS);
+		return () => clearTimeout(timer);
+	}, [snack]);
+
+	useFocusEffect(useCallback(() => () => setSnack(null), []));
+
+	useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
+	const handlePay = (payment: Payment) => {
+		const { markPaid } = usePaymentStore.getState();
+		const entryId = markPaid(payment.id, new Date());
+		if (!entryId) return;
+
+		const nextDue = usePaymentStore.getState().payments.find((item) => item.id === payment.id)?.due ?? payment.due;
+		setSnack({ entryId, paymentId: payment.id, message: formatPaidMessage(payment.name, payment.repeat, nextDue) });
+	};
+
+	const handleUndo = () => {
+		if (!snack) return;
+		usePaymentStore.getState().undoPaid(snack.entryId);
+		setSnack(null);
+	};
+
+	const handleRequestDelete = (payment: Payment, close: () => void) => {
+		Alert.alert(
+			`Удалить «${payment.name}»?`,
+			'Платёж и история оплат удалятся с телефона. Отменить это не получится.',
+			[
+				{ text: 'Отмена', style: 'cancel', onPress: close },
+				{
+					text: 'Удалить',
+					style: 'destructive',
+					onPress: () => {
+						usePaymentStore.getState().deletePayment(payment.id);
+						setSnack((current) => (current?.paymentId === payment.id ? null : current));
+					},
+				},
+			],
+			{ cancelable: true, onDismiss: close }
+		);
+	};
+
+	const handleRefresh = () => {
+		if (refreshing) return;
+		setRefreshing(true);
+		refreshTimer.current = setTimeout(() => setRefreshing(false), REFRESH_DURATION_MS);
+	};
+
+	const undoSnack = snack ? <PaymentUndoSnack message={snack.message} onUndo={handleUndo} /> : null;
 
 	const header = (
 		<ScreenHeader
@@ -45,6 +117,7 @@ export function PaymentsPage() {
 					<MonthSummary totals={totals} />
 					<PaymentsEmpty />
 				</ScrollView>
+				{undoSnack}
 			</View>
 		);
 	}
@@ -56,6 +129,7 @@ export function PaymentsPage() {
 				sections={sections}
 				keyExtractor={(payment) => payment.id}
 				stickySectionHeadersEnabled={false}
+				refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
 				ItemSeparatorComponent={Separator}
 				ListHeaderComponent={
 					<View style={styles.listHeader}>
@@ -70,15 +144,21 @@ export function PaymentsPage() {
 				}
 				renderSectionHeader={({ section }) => <PaymentsSectionHeader title={section.title} sum={section.sum} />}
 				renderItem={({ item }) => (
-					<PaymentCard
-						name={item.name}
-						amount={item.amount}
-						currency={item.currency}
-						due={parseDay(item.due)}
-						onPress={() => router.push({ pathname: '/payment/[id]', params: { id: item.id } })}
-					/>
+					<PaymentSwipeRow
+						onPay={() => handlePay(item)}
+						onRequestDelete={(close) => handleRequestDelete(item, close)}
+					>
+						<PaymentCard
+							name={item.name}
+							amount={item.amount}
+							currency={item.currency}
+							due={parseDay(item.due)}
+							onPress={() => router.push({ pathname: '/payment/[id]', params: { id: item.id } })}
+						/>
+					</PaymentSwipeRow>
 				)}
 			/>
+			{undoSnack}
 		</View>
 	);
 }

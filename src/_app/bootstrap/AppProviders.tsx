@@ -10,6 +10,8 @@ import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
@@ -26,6 +28,8 @@ const fonts = {
 };
 
 const theme = lightTheme;
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
 
 const navigationTheme = {
 	...DefaultTheme,
@@ -56,11 +60,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	}
 
 	return (
-		<ThemeContext.Provider value={theme}>
-			<ThemeProvider value={navigationTheme}>
-				<StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-				{children}
-			</ThemeProvider>
-		</ThemeContext.Provider>
+		<GestureHandlerRootView style={styles.root}>
+			<ThemeContext.Provider value={theme}>
+				<ThemeProvider value={navigationTheme}>
+					<StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+					{children}
+				</ThemeProvider>
+			</ThemeContext.Provider>
+		</GestureHandlerRootView>
 	);
 }

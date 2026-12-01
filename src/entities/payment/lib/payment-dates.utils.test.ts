@@ -1,4 +1,4 @@
-import { parseDay, toDayString } from './payment-dates.utils';
+import { parseDay, shiftDueByPeriod, toDayString } from './payment-dates.utils';
 
 describe('payment-dates', () => {
 	it('разбирает строку в локальную полночь того же дня', () => {
@@ -27,5 +27,20 @@ describe('payment-dates', () => {
 	it('различает 29 февраля високосного года', () => {
 		expect(parseDay('2028-02-29').getDate()).toBe(29);
 		expect(parseDay('2028-02-29').getMonth()).toBe(1);
+	});
+});
+
+describe('shiftDueByPeriod', () => {
+	it.each([
+		['2027-01-31', 'month', '2027-02-28'],
+		['2028-01-31', 'month', '2028-02-29'],
+		['2026-11-22', 'month', '2026-12-22'],
+		['2026-12-15', 'month', '2027-01-15'],
+		['2028-02-29', 'year', '2029-02-28'],
+		['2026-05-10', 'year', '2027-05-10'],
+		['2026-12-28', 'week', '2027-01-04'],
+		['2026-11-22', 'once', '2026-11-22'],
+	] as const)('сдвигает %s с повтором %s на %s', (due, repeat, expected) => {
+		expect(shiftDueByPeriod(due, repeat)).toBe(expected);
 	});
 });

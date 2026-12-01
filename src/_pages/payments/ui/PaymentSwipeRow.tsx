@@ -1,0 +1,81 @@
+import IconCheck from '@tabler/icons-react-native/IconCheck';
+import IconTrash from '@tabler/icons-react-native/IconTrash';
+import { useRef, type ReactNode } from 'react';
+import { View } from 'react-native';
+import ReanimatedSwipeable, {
+	SwipeDirection,
+	type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+
+import { AppText } from '@/shared/ui/app-text';
+import { Icon } from '@/shared/ui/icons';
+import { createStyles, useTheme } from '@/shared/ui/theme';
+
+interface IPaymentSwipeRowProps {
+	/** Вызывается при свайпе вправо; строка к этому моменту уже закрыта. */
+	onPay: () => void;
+	/** Вызывается при свайпе влево; `close` возвращает карточку на место, если удаление не подтверждено. */
+	onRequestDelete: (close: () => void) => void;
+	children: ReactNode;
+}
+
+/** Оборачивает карточку платежа: свайп вправо отмечает оплату, свайп влево просит удалить. */
+export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSwipeRowProps) {
+	const styles = useStyles();
+	const theme = useTheme();
+	const ref = useRef<SwipeableMethods>(null);
+
+	const handleOpen = (direction: SwipeDirection) => {
+		const close = () => ref.current?.close();
+
+		if (direction === SwipeDirection.RIGHT) {
+			close();
+			onPay();
+		} else {
+			onRequestDelete(close);
+		}
+	};
+
+	return (
+		<ReanimatedSwipeable
+			ref={ref}
+			overshootLeft={false}
+			overshootRight={false}
+			onSwipeableOpen={handleOpen}
+			renderLeftActions={() => (
+				<View style={[styles.action, styles.pay]}>
+					<Icon icon={IconCheck} color={theme.colors.onPaid} />
+					<AppText variant='label' color='onPaid'>
+						Оплачено
+					</AppText>
+				</View>
+			)}
+			renderRightActions={() => (
+				<View style={[styles.action, styles.remove]}>
+					<Icon icon={IconTrash} color={theme.colors.onOverdue} />
+					<AppText variant='label' color='onOverdue'>
+						Удалить
+					</AppText>
+				</View>
+			)}
+		>
+			{children}
+		</ReanimatedSwipeable>
+	);
+}
+
+const useStyles = createStyles((t) => ({
+	action: {
+		width: t.size.touch * 2 + t.space.md,
+		minHeight: t.size.touch,
+		alignItems: 'center',
+		justifyContent: 'center',
+		gap: t.space.xs,
+	},
+	pay: {
+		backgroundColor: t.colors.paid,
+	},
+	remove: {
+		backgroundColor: t.colors.overdue,
+	},
+}));

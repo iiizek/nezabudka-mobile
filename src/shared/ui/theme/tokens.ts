@@ -33,6 +33,7 @@ const lightColors = {
 	later: '#d6d6d6',
 	onLater: '#000000',
 	tooltip: '#182d48',
+	onTooltip: '#ffffff',
 	scrim: 'rgba(0, 0, 0, 0.4)',
 };
 
@@ -72,6 +73,7 @@ const darkColors: ThemeColors = {
 	later: '#3a3a3a',
 	onLater: '#f4f4f4',
 	tooltip: '#182d48',
+	onTooltip: '#ffffff',
 	scrim: 'rgba(0, 0, 0, 0.6)',
 };
 

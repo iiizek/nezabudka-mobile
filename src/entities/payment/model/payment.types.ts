@@ -21,3 +21,15 @@ export interface Payment {
 
 /** Значения платежа без идентификатора: то, что вводит форма. */
 export type PaymentValues = Omit<Payment, 'id'>;
+
+/** Запись об оплате платежа; `previousDue` нужен для отмены, потому что сдвиг месяца необратим. */
+export interface IPaymentHistoryEntry {
+	id: string;
+	paymentId: string;
+	/** День оплаты как `ГГГГ-ММ-ДД`. */
+	paidOn: string;
+	amount: number;
+	currency: Currency;
+	/** Срок платежа до отметки оплаты. */
+	previousDue: string;
+}

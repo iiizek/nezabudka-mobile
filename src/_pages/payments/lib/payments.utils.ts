@@ -1,5 +1,5 @@
 import { getPaymentStatus, parseDay, sortPaymentsByDue, sumByCurrency } from '@/entities/payment';
-import type { Payment } from '@/entities/payment';
+import type { Payment, PaymentRepeat } from '@/entities/payment';
 
 /** Подписывает число платежей с нужной формой слова: 1 платёж, 2 платежа, 5 платежей. */
 export function formatPaymentCount(count: number): string {
@@ -67,4 +67,12 @@ export function groupPaymentsByMonth(payments: Payment[], today: Date): IPayment
 		sum: formatSectionSum(data),
 		data,
 	}));
+}
+
+const dueFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+
+/** Собирает текст плашки после оплаты: новый срок или сообщение об архиве для разового платежа. */
+export function formatPaidMessage(name: string, repeat: PaymentRepeat, nextDue: string): string {
+	if (repeat === 'once') return `${name} оплачена и убрана в архив`;
+	return `${name} оплачена. Следующий платёж ${dueFormat.format(parseDay(nextDue))}`;
 }

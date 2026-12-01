@@ -1,6 +1,14 @@
 import type { Currency, Payment } from '@/entities/payment';
 
-import { countByFilter, filterPayments, formatPaymentCount, groupPaymentsByMonth } from './payments.utils';
+import { shiftDueByPeriod } from '@/entities/payment';
+
+import {
+	countByFilter,
+	filterPayments,
+	formatPaidMessage,
+	formatPaymentCount,
+	groupPaymentsByMonth,
+} from './payments.utils';
 
 const today = new Date(2026, 10, 24, 10, 0);
 
@@ -103,5 +111,42 @@ describe('groupPaymentsByMonth', () => {
 
 		expect(sections).toHaveLength(1);
 		expect(sections[0].sum.replace(/\s/g, ' ')).toBe('500,00 ₽');
+	});
+});
+
+describe('после оплаты', () => {
+	const rent = { ...payment('2026-11-22', 100), id: 'rent', name: 'Аренда офиса' };
+	const other = { ...payment('2026-12-10', 50), id: 'other' };
+	const paid = { ...rent, due: shiftDueByPeriod(rent.due, rent.repeat) };
+
+	it('переносит платёж в секцию декабря и пересчитывает суммы', () => {
+		const before = groupPaymentsByMonth([rent, other], today);
+		const after = groupPaymentsByMonth([paid, other], today);
+
+		expect(before.map((section) => [section.title, section.data.length])).toEqual([
+			['Ноябрь', 1],
+			['Декабрь', 1],
+		]);
+		expect(after).toHaveLength(1);
+		expect(after[0].title).toBe('Декабрь');
+		expect(after[0].data.map((item) => item.id)).toEqual(['other', 'rent']);
+		expect(after[0].sum).toBe(new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(150));
+	});
+
+	it('убирает платёж из фильтра «Просрочено»', () => {
+		expect(filterPayments([rent], 'overdue', today)).toHaveLength(1);
+		expect(filterPayments([paid], 'overdue', today)).toHaveLength(0);
+	});
+
+	it('пишет текст плашки для повторяющегося платежа', () => {
+		expect(formatPaidMessage('Аренда офиса', 'month', '2026-12-22')).toBe(
+			'Аренда офиса оплачена. Следующий платёж 22 декабря'
+		);
+	});
+
+	it('пишет текст плашки для разового платежа', () => {
+		expect(formatPaidMessage('Страховка автомобиля', 'once', '2026-12-01')).toBe(
+			'Страховка автомобиля оплачена и убрана в архив'
+		);
 	});
 });
