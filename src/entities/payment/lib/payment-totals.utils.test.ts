@@ -1,5 +1,5 @@
 import type { Currency, Payment } from '../model/payment.types';
-import { getMonthTotals } from './payment-totals.utils';
+import { getMonthTotals, sumByCurrency } from './payment-totals.utils';
 
 const today = new Date(2026, 10, 24, 10, 0);
 
@@ -70,5 +70,31 @@ describe('getMonthTotals', () => {
 
 	it('даёт нули для пустого списка', () => {
 		expect(getMonthTotals([], today)).toEqual({ count: 0, byCurrency: [] });
+	});
+});
+
+describe('sumByCurrency', () => {
+	it('считает 0,1 + 0,2 как 0,3', () => {
+		expect(sumByCurrency([payment(0.1, '2026-11-25'), payment(0.2, '2026-11-26')])).toEqual([
+			{ currency: 'RUB', amount: 0.3 },
+		]);
+	});
+
+	it('держит порядок рубли, доллары, евро', () => {
+		const result = sumByCurrency([
+			payment(1, '2026-11-25', 'EUR'),
+			payment(2, '2026-11-25', 'USD'),
+			payment(3, '2026-11-25'),
+		]);
+
+		expect(result.map((item) => item.currency)).toEqual(['RUB', 'USD', 'EUR']);
+	});
+
+	it('не включает валюту без платежей', () => {
+		expect(sumByCurrency([payment(5, '2026-11-25', 'USD')]).map((item) => item.currency)).toEqual(['USD']);
+	});
+
+	it('даёт пустой список для пустого ввода', () => {
+		expect(sumByCurrency([])).toEqual([]);
 	});
 });

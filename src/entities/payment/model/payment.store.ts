@@ -12,6 +12,8 @@ interface IPaymentActions {
 	addPayment: (values: PaymentValues) => string;
 	/** Заменяет значения платежа, идентификатор сохраняется; неизвестный идентификатор игнорируется. */
 	updatePayment: (id: string, values: PaymentValues) => void;
+	/** Заменяет все платежи демо-набором со сроками от сегодняшнего дня. */
+	loadDemoPayments: () => void;
 }
 
 /** Начальное состояние стора; демо-данные временные, пока нет базы (шаг 9). */
@@ -37,4 +39,5 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set) =
 		set((state) => ({
 			payments: state.payments.map((payment) => (payment.id === id ? { id, ...values } : payment)),
 		})),
+	loadDemoPayments: () => set({ payments: createDemoPayments(new Date()) }),
 }));

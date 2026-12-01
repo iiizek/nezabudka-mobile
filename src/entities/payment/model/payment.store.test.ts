@@ -1,3 +1,5 @@
+import { parseDay } from '../lib/payment-dates.utils';
+import { getPaymentStatus } from '../lib/payment-status.utils';
 import { getMonthTotals } from '../lib/payment-totals.utils';
 import { initialPaymentState, usePaymentStore } from './payment.store';
 import type { PaymentValues } from './payment.types';
@@ -63,5 +65,25 @@ describe('payment store', () => {
 
 		expect(before.count).toBe(1);
 		expect(after.count).toBe(0);
+	});
+
+	it('заполняет пустой стор шестью платежами с тремя статусами', () => {
+		usePaymentStore.setState({ payments: [] });
+
+		usePaymentStore.getState().loadDemoPayments();
+		const { payments } = usePaymentStore.getState();
+		const kinds = new Set(payments.map((payment) => getPaymentStatus(parseDay(payment.due), new Date()).kind));
+
+		expect(payments).toHaveLength(6);
+		expect(kinds).toEqual(new Set(['overdue', 'soon', 'later']));
+	});
+
+	it('не дублирует платежи при повторном вызове демо-данных', () => {
+		usePaymentStore.setState({ payments: [] });
+
+		usePaymentStore.getState().loadDemoPayments();
+		usePaymentStore.getState().loadDemoPayments();
+
+		expect(usePaymentStore.getState().payments).toHaveLength(6);
 	});
 });
