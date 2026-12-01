@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Незабудка, прототип</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="{{vars}}; position: relative; width: 390px; height: {{rootH}}; box-sizing: border-box; padding: 4px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- ============ ПЛАТЕЖИ ============ -->
+<sc-if value="{{isPayments}}" hint-placeholder-val="{{ true }}">
+  <header style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 12px">
+    <h1 style="margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 24px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em">Платежи</h1>
+    <button type="button" aria-label="Новый платёж" onClick="{{openNew}}" style="width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><path d="M12 5.25V18.75M5.25 12H18.75"></path></svg></button>
+  </header>
+
+  <main style="{{mainScroll}}; flex: 1; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px">
+
+      <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="К оплате в ноябре" style="background: var(--hero-bg); color: var(--hero-ink); border-radius: 14px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <span style="font-size: 13px; font-weight: 700">К оплате в ноябре</span>
+          <span style="font-size: 12px; font-weight: 600; color: var(--hero-ink2)">{{heroCount}}</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px">
+          <sc-for list="{{heroRows}}" as="h" hint-placeholder-count="2">
+            <span style="font-family: 'Exo 2', 'Inter', sans-serif; font-size: 30px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap">{{h.val}}<span style="font-weight: 600; color: var(--hero-ink2)">{{h.sym}}</span></span>
+          </sc-for>
+        </div>
+        <sc-if value="{{heroHasOverdue}}" hint-placeholder-val="{{ true }}">
+          <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 9px; background: var(--overdue); color: var(--on-overdue); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--on-overdue)"></circle><path d="M10 5.4v5.3" style="fill: none; stroke: var(--overdue); stroke-width: 2.2; stroke-linecap: round"></path><circle cx="10" cy="14.1" r="1.3" style="fill: var(--overdue)"></circle></svg>{{heroOverdue}}</span>
+        </sc-if>
+        <sc-if value="{{heroClean}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; font-weight: 600; color: var(--hero-ink2)">Просроченных нет</span>
+        </sc-if>
+      </section>
+
+      <div role="group" aria-label="Фильтр" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+        <sc-for list="{{filters}}" as="o" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 44px; padding: 0 8px; border: 0; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 'Inter', system-ui, sans-serif; white-space: nowrap; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}<span style="min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: {{o.badgeBg}}; color: {{o.badgeFg}}">{{o.count}}</span></button>
+        </sc-for>
+      </div>
+      </sc-if>
+
+      <sc-for list="{{sections}}" as="s" hint-placeholder-count="2">
+        <h2 style="margin: 10px 0 2px; padding: 0 12px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink3)"><span>{{s.title}}</span><span style="font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; font-weight: 600">{{s.sum}}</span></h2>
+        <sc-for list="{{s.cards}}" as="c" hint-placeholder-count="3">
+          <div style="position: relative; border-radius: 14px; overflow: hidden; background: {{c.under}}">
+            <sc-if value="{{c.swR}}" hint-placeholder-val="{{ false }}">
+              <span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--on-paid); font-size: 13px; font-weight: 700"><svg width="26" height="26" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M5 12.5L10 17.5L19 7"></path></svg>Оплачено</span>
+            </sc-if>
+            <sc-if value="{{c.swL}}" hint-placeholder-val="{{ false }}">
+              <span aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--on-overdue); font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round"><path d="M5 7.5H19M10 11V16M14 11V16M6.5 7.5L7.2 17.6C7.28 18.7 8.2 19.5 9.29 19.5H14.71C15.8 19.5 16.72 18.7 16.8 17.6L17.5 7.5M9.5 7.5V5.5C9.5 4.95 9.95 4.5 10.5 4.5H13.5C14.05 4.5 14.5 4.95 14.5 5.5V7.5"></path></svg>Удалить</span>
+            </sc-if>
+            <button type="button" aria-label="{{c.aria}}" onClick="{{c.open}}" style="position: relative; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 13px 16px; border: 0; border-radius: 14px; text-align: left; background: var(--island); box-shadow: {{c.ring}}; color: var(--ink); font: inherit; cursor: pointer; transform: translateX({{c.dx}}px)">
+              <span style="width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+                <span style="font-size: 15px; font-weight: 600">{{c.name}}</span>
+                <span style="font-family: 'Exo 2', 'Inter', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{c.amountColor}}">{{c.amount}}<span style="color: var(--ink3); font-weight: 600">{{c.sym}}</span></span>
+              </span>
+              <span style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums">
+                  <sc-if value="{{c.gOverdue}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--overdue)"></circle><path d="M10 5.4v5.3" style="fill: none; stroke: var(--on-overdue); stroke-width: 2.2; stroke-linecap: round"></path><circle cx="10" cy="14.1" r="1.3" style="fill: var(--on-overdue)"></circle></svg></sc-if>
+                  <sc-if value="{{c.gSoon}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--soon)"></circle><path d="M10 4.6a.9.9 0 0 1 .9.9v.4a3.7 3.7 0 0 1 2.8 3.6v1.9l.9 1.4a.5.5 0 0 1-.4.8H5.8a.5.5 0 0 1-.4-.8l.9-1.4V9.5a3.7 3.7 0 0 1 2.8-3.6v-.4a.9.9 0 0 1 .9-.9zM8.6 14.1h2.8a1.4 1.4 0 0 1-2.8 0z" style="fill: var(--on-soon)"></path></svg></sc-if>
+                  <sc-if value="{{c.gLater}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--later)"></circle><path d="M10 5.8v4.4l2.8 1.7" style="fill: none; stroke: var(--on-later); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round"></path></svg></sc-if>
+                  <span style="font-weight: {{c.stWeight}}; color: {{c.stColor}}">{{c.status}}</span>
+                  <span style="color: var(--ink3)">· {{c.due}}</span>
+                </span>
+                <span style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink3)">
+                  <sc-if value="{{c.photo}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" aria-label="Есть фото чека" role="img" style="fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><path d="M4 8.5C4 7.67 4.67 7 5.5 7H8L9.5 5H14.5L16 7H18.5C19.33 7 20 7.67 20 8.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V8.5ZM15.25 13A3.25 3.25 0 1 1 8.75 13A3.25 3.25 0 1 1 15.25 13Z"></path></svg></sc-if>
+                  <sc-if value="{{c.voice}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" aria-label="Есть голосовая заметка" role="img" style="fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><path d="M12 3.75C10.62 3.75 9.5 4.87 9.5 6.25V11.75C9.5 13.13 10.62 14.25 12 14.25C13.38 14.25 14.5 13.13 14.5 11.75V6.25C14.5 4.87 13.38 3.75 12 3.75ZM6.5 11.5C6.5 14.54 8.96 17 12 17C15.04 17 17.5 14.54 17.5 11.5M12 17V20.25"></path></svg></sc-if>
+                  <sc-if value="{{c.repeats}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" aria-label="Повторяется" role="img" style="fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round"><path d="M9.95406 4.5L7.22703 7.22703C6.00552 8.44854 5.25 10.136 5.25 12C5.25 15.2124 7.49402 17.9006 10.5 18.5827M9.95406 8.25V4.5H6M13.5 5.41726C16.506 6.09936 18.75 8.78762 18.75 12C18.75 13.864 17.9945 15.5515 16.773 16.773L14.0459 19.5M14.0459 15.75V19.5H18"></path></svg></sc-if>
+                </span>
+              </span>
+            </button>
+          </div>
+        </sc-for>
+      </sc-for>
+
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+      <section style="margin-top: 4px; background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 40px 24px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px">
+        <svg width="72" height="72" viewBox="0 0 24 24" role="img" aria-label="Незабудка"><circle cx="12" cy="7.2" r="3.6" style="fill: #4cc6f1"></circle><circle cx="16.57" cy="10.52" r="3.6" style="fill: #4cc6f1"></circle><circle cx="14.82" cy="15.88" r="3.6" style="fill: #4cc6f1"></circle><circle cx="9.18" cy="15.88" r="3.6" style="fill: #4cc6f1"></circle><circle cx="7.43" cy="10.52" r="3.6" style="fill: #4cc6f1"></circle><circle cx="12" cy="12" r="2.3" style="fill: #ffc21a"></circle></svg>
+        <h2 style="margin: 6px 0 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 20px; font-weight: 800">Платежей пока нет</h2>
+        <p style="margin: 0; max-width: 280px; font-size: 14px; line-height: 1.45; color: var(--ink2)">Добавьте аренду, подписку или сервер, и приложение напомнит о сроке заранее.</p>
+        <div style="width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 12px">
+          <button type="button" onClick="{{openNew}}" style="height: 50px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font: 700 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Добавить платёж</button>
+          <button type="button" onClick="{{fillDemo}}" style="height: 50px; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); font: 600 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Заполнить демо-данными</button>
+        </div>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{filterEmpty}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 24px 0; text-align: center; font-size: 14px; color: var(--ink3)">В этом фильтре платежей нет</p>
+      </sc-if>
+    </div>
+  </main>
+</sc-if>
+
+<!-- ============ ПЛАТЁЖ ============ -->
+<sc-if value="{{isPayment}}" hint-placeholder-val="{{ false }}">
+  <header style="height: 56px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 2px">
+    <button type="button" aria-label="Назад" onClick="{{back}}" style="width: 48px; height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="M20 12H4M10 18L4 12L10 6"></path></svg></button>
+    <h1 style="flex: 1; margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 22px; font-weight: 900; text-transform: uppercase">{{payTitle}}</h1>
+    <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+      <button type="button" aria-label="Удалить платёж" onClick="{{askDelete}}" style="width: 48px; height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--overdue-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="M5 7.5H19M10 11V16M14 11V16M6.5 7.5L7.2 17.6C7.28 18.7 8.2 19.5 9.29 19.5H14.71C15.8 19.5 16.72 18.7 16.8 17.6L17.5 7.5M9.5 7.5V5.5C9.5 4.95 9.95 4.5 10.5 4.5H13.5C14.05 4.5 14.5 4.95 14.5 5.5V7.5"></path></svg></button>
+    </sc-if>
+  </header>
+
+  <main style="{{mainScroll}}; flex: 1; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px">
+
+      <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Статус" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{pay.glyphBg}}; color: {{pay.glyphFg}}; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round"><path d="M8 3V6M16 3V6M4.5 9.5H19.5M6.5 5H17.5C18.6046 5 19.5 5.89543 19.5 7V18.5C19.5 19.6046 18.6046 20.5 17.5 20.5H6.5C5.39543 20.5 4.5 19.6046 4.5 18.5V7C4.5 5.89543 5.39543 5 6.5 5Z"></path></svg></span>
+          <span style="display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 15px; font-weight: 700; color: {{pay.stColor}}">{{pay.status}}</span>
+            <span style="font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums">Срок {{pay.due}} · {{pay.repText}}</span>
+          </span>
+        </div>
+        <button type="button" onClick="{{markPaid}}" style="height: 50px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M5 12.5L10 17.5L19 7"></path></svg>Отметить оплату</button>
+      </section>
+      </sc-if>
+
+      <section aria-label="Основное" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-name" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Название</label>
+          <input id="f-name" type="text" defaultValue="{{form.name}}" placeholder="Например, аренда офиса" style="height: 48px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 9px; outline: none; background: var(--inset); color: var(--ink); box-shadow: {{form.nameRing}}; font: 500 16px/1 'Inter', system-ui, sans-serif">
+          <sc-if value="{{form.nameErr}}" hint-placeholder-val="{{ false }}">
+            <span role="alert" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--overdue-ink)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><circle cx="12" cy="12" r="8.25"></circle><path d="M12 7.75V12.75M12 16.25V16.26"></path></svg>Введите название</span>
+          </sc-if>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-amount" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Сумма</label>
+          <div style="display: flex; gap: 8px">
+            <input id="f-amount" type="text" inputMode="decimal" defaultValue="{{form.amount}}" placeholder="0" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 9px; outline: none; background: var(--inset); color: var(--ink); box-shadow: {{form.amountRing}}; font: 700 18px/1 'Exo 2', 'Inter', sans-serif; font-variant-numeric: tabular-nums">
+            <div role="group" aria-label="Валюта" style="flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+              <sc-for list="{{curSeg}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-label="{{o.aria}}" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="width: 44px; height: 42px; border: 0; border-radius: 9px; cursor: pointer; font: 700 16px/1 'Inter', system-ui, sans-serif; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <sc-if value="{{form.amountErr}}" hint-placeholder-val="{{ false }}">
+            <span role="alert" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--overdue-ink)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round"><circle cx="12" cy="12" r="8.25"></circle><path d="M12 7.75V12.75M12 16.25V16.26"></path></svg>Сумма должна быть больше нуля</span>
+          </sc-if>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span id="l-date" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Дата платежа</span>
+          <button type="button" aria-labelledby="l-date" style="height: 48px; padding: 0 12px 0 14px; border: 0; border-radius: 9px; background: var(--inset); color: var(--ink); display: flex; align-items: center; justify-content: space-between; font: 500 16px/1 'Inter', system-ui, sans-serif; cursor: pointer">{{form.date}}<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: var(--ink2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M8 3V6M16 3V6M4.5 9.5H19.5M6.5 5H17.5C18.6046 5 19.5 5.89543 19.5 7V18.5C19.5 19.6046 18.6046 20.5 17.5 20.5H6.5C5.39543 20.5 4.5 19.6046 4.5 18.5V7C4.5 5.89543 5.39543 5 6.5 5Z"></path></svg></button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Повтор</span>
+          <div role="group" aria-label="Повтор" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+            <sc-for list="{{repSeg}}" as="o" hint-placeholder-count="4">
+              <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 42px; padding: 0 4px; border: 0; border-radius: 9px; cursor: pointer; font: 600 14px/1 'Inter', system-ui, sans-serif; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Напомнить</span>
+          <div role="group" aria-label="Напомнить" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+            <sc-for list="{{remSeg}}" as="o" hint-placeholder-count="4">
+              <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 42px; padding: 0 2px; border: 0; border-radius: 9px; cursor: pointer; font: 600 13px/1 'Inter', system-ui, sans-serif; white-space: nowrap; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-note" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Заметка</label>
+          <textarea id="f-note" rows="2" defaultValue="{{form.note}}" placeholder="Номер договора, реквизиты…" style="width: 100%; box-sizing: border-box; padding: 12px 14px; border: 0; border-radius: 9px; outline: none; resize: none; background: var(--inset); color: var(--ink); font: 400 15px/1.4 'Inter', system-ui, sans-serif"></textarea>
+        </div>
+      </section>
+
+      <section aria-label="Вложения" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Фото чека</span>
+          <div style="display: flex; gap: 10px; align-items: stretch">
+            <sc-if value="{{pay.photo}}" hint-placeholder-val="{{ true }}">
+              <button type="button" aria-label="Открыть фото чека" onClick="{{openPhoto}}" style="flex: none; width: 96px; height: 116px; padding: 8px; border: 0; border-radius: 10px; background: var(--inset); cursor: pointer; display: flex; align-items: center; justify-content: center">
+                <span style="width: 64px; height: 96px; box-sizing: border-box; padding: 8px 7px; background: #ffffff; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.18); transform: rotate(-3deg); display: flex; flex-direction: column; gap: 5px">
+                  <span style="height: 4px; width: 70%; background: #262626; border-radius: 1px"></span>
+                  <span style="height: 3px; width: 90%; background: #d6d6d6"></span>
+                  <span style="height: 3px; width: 80%; background: #d6d6d6"></span>
+                  <span style="height: 3px; width: 85%; background: #d6d6d6"></span>
+                  <span style="height: 3px; width: 60%; background: #d6d6d6"></span>
+                  <span style="margin-top: auto; height: 5px; width: 100%; background: #262626; border-radius: 1px"></span>
+                </span>
+              </button>
+            </sc-if>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+              <button type="button" style="flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: var(--hover); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M4 8.5C4 7.67 4.67 7 5.5 7H8L9.5 5H14.5L16 7H18.5C19.33 7 20 7.67 20 8.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V8.5ZM15.25 13A3.25 3.25 0 1 1 8.75 13A3.25 3.25 0 1 1 15.25 13Z"></path></svg>{{photoCamLabel}}</button>
+              <button type="button" style="flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: var(--hover); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M4 6.5C4 5.67 4.67 5 5.5 5H18.5C19.33 5 20 5.67 20 6.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V6.5ZM4 15.5L8.5 11L14 16.5M13 14.5L15.5 12L20 16.5M15.5 9H15.51"></path></svg>Из галереи</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Голосовая заметка</span>
+          <sc-if value="{{pay.voice}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 6px; border-radius: 12px; background: var(--inset)">
+              <button type="button" aria-label="Воспроизвести" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 22px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8V19.2L19 12L7.5 4.8Z" style="fill: currentColor"></path></svg></button>
+              <span aria-hidden="true" style="flex: 1; height: 32px; display: flex; align-items: center; gap: 2px">
+                <sc-for list="{{wave}}" as="w" hint-placeholder-count="20">
+                  <span style="flex: 1; height: {{w.h}}px; border-radius: 2px; background: {{w.c}}"></span>
+                </sc-for>
+              </span>
+              <span style="font-size: 13px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums">0:04 / 0:12</span>
+              <button type="button" aria-label="Удалить заметку" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--ink3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round"><path d="M18 6L6 18M6 6L18 18"></path></svg></button>
+            </div>
+          </sc-if>
+          <sc-if value="{{pay.noVoice}}" hint-placeholder-val="{{ false }}">
+            <button type="button" style="height: 48px; border: 0; border-radius: 10px; background: var(--hover); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M12 3.75C10.62 3.75 9.5 4.87 9.5 6.25V11.75C9.5 13.13 10.62 14.25 12 14.25C13.38 14.25 14.5 13.13 14.5 11.75V6.25C14.5 4.87 13.38 3.75 12 3.75ZM6.5 11.5C6.5 14.54 8.96 17 12 17C15.04 17 17.5 14.54 17.5 11.5M12 17V20.25"></path></svg>Записать заметку</button>
+          </sc-if>
+        </div>
+      </section>
+
+      <section aria-label="Календарь" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 8px 6px 8px 14px; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+          <span id="l-cal" style="font-size: 15px; font-weight: 600">В Google Календаре</span>
+          <span style="font-size: 13px; line-height: 1.35; color: var(--ink3)">Событие в день срока, синхронизируется с аккаунтом телефона</span>
+        </span>
+        <button type="button" role="switch" aria-checked="{{calOn}}" aria-labelledby="l-cal" onClick="{{toggleCal}}" style="width: 60px; height: 44px; flex: none; border: 0; padding: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 52px; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 16px; background: {{calTrack}}; display: flex; justify-content: {{calJustify}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.25)"></span></span></button>
+      </section>
+
+      <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="История оплат" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 14px 14px 6px; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 600; color: var(--ink2); padding-bottom: 6px">История оплат</span>
+        <sc-for list="{{pay.hist}}" as="r" hint-placeholder-count="3">
+          <div style="min-height: 44px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--paid)"></circle><path d="M6 10.4l2.7 2.7l5.3-5.7" style="fill: none; stroke: var(--on-paid); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round"></path></svg>
+            <span style="flex: 1; font-size: 14px">{{r.date}}</span>
+            <span style="font-size: 14px; font-weight: 600">{{r.sum}}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{pay.noHist}}" hint-placeholder-val="{{ false }}">
+          <span style="min-height: 44px; display: flex; align-items: center; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink3)">Оплат ещё не было</span>
+        </sc-if>
+      </section>
+      </sc-if>
+    </div>
+  </main>
+
+  <div style="flex: none; padding: 2px 0 0">
+    <button type="button" onClick="{{save}}" style="width: 100%; height: 54px; border: 0; border-radius: 14px; background: var(--nav-active); color: var(--on-nav-active); font: 700 16px/1 'Inter', system-ui, sans-serif; cursor: pointer">{{saveLabel}}</button>
+  </div>
+</sc-if>
+
+<!-- ============ ФОТО ЧЕКА ============ -->
+<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: #000000; color: #f4f4f4; display: flex; flex-direction: column; padding: 4px">
+    <header style="height: 56px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 2px">
+      <button type="button" aria-label="Закрыть" onClick="{{closePhoto}}" style="width: 48px; height: 48px; border: 0; border-radius: 12px; background: rgba(255,255,255,.1); color: #f4f4f4; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round"><path d="M18 6L6 18M6 6L18 18"></path></svg></button>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding-left: 8px"><span style="font-size: 15px; font-weight: 600">Чек · Аренда офиса</span><span style="font-size: 12px; color: #bdbdbd">Снято 22 ноября, 18:04</span></span>
+    </header>
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center">
+      <div role="img" aria-label="Фото чека об оплате аренды" style="width: 270px; box-sizing: border-box; padding: 22px 20px 26px; background: #fbfbf8; color: #1a1a1a; border-radius: 3px; box-shadow: 0 20px 50px rgba(0,0,0,.6); transform: rotate(-2deg); font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px">
+        <span style="text-align: center; font-weight: 700; font-size: 13px">ООО «БЦ НА НАБЕРЕЖНОЙ»</span>
+        <span style="text-align: center; color: #555">ИНН 7700000000</span>
+        <span style="border-top: 1px dashed #999; margin: 8px 0 6px"></span>
+        <span>Платёжное поручение № 418</span>
+        <span>22.11.2026 18:04</span>
+        <span style="border-top: 1px dashed #999; margin: 8px 0 6px"></span>
+        <span style="display: flex; justify-content: space-between"><span>Аренда, ноябрь</span><span>85 000,00</span></span>
+        <span style="display: flex; justify-content: space-between"><span>НДС не облаг.</span><span>0,00</span></span>
+        <span style="border-top: 1px dashed #999; margin: 8px 0 6px"></span>
+        <span style="display: flex; justify-content: space-between; font-weight: 700; font-size: 14px"><span>ИТОГО</span><span>85 000,00 ₽</span></span>
+        <span style="margin-top: 10px; text-align: center; color: #555">ИСПОЛНЕНО</span>
+      </div>
+    </div>
+    <div style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 4px">
+      <button type="button" style="height: 52px; border: 0; border-radius: 12px; background: rgba(255,255,255,.12); color: #f4f4f4; font: 600 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Переснять</button>
+      <button type="button" style="height: 52px; border: 0; border-radius: 12px; background: rgba(255,90,95,.18); color: #ff9a9d; font: 600 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Удалить фото</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ============ ИТОГИ ============ -->
+<sc-if value="{{isTotals}}" hint-placeholder-val="{{ false }}">
+  <header style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 12px">
+    <h1 style="margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 24px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em">Итоги</h1>
+    <button type="button" aria-label="Обновить курсы" style="width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--island); box-shadow: var(--island-ring); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M19.5 12C19.5 16.1421 16.1421 19.5 12 19.5C7.85786 19.5 4.5 16.1421 4.5 12C4.5 7.85786 7.85786 4.5 12 4.5C14.6 4.5 16.9 5.8 18.2 7.8M18.5 4V8H14.5"></path></svg></button>
+  </header>
+  <main style="{{mainScroll}}; flex: 1; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px">
+      <sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--soon-soft); color: var(--soon-ink); font-size: 13px; line-height: 1.35; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="M4 4L20 20M8.5 8.6C7.2 9.2 6.4 10.3 6.25 11.03C4.41 11.28 3 12.85 3 14.75C3 16.82 4.68 18.5 6.75 18.5H16.5M11.2 6.05C11.47 6.02 11.73 6 12 6C14.89 6 17.27 8.17 17.75 11.03C19.59 11.28 21 12.85 21 14.75C21 15.9 20.48 16.93 19.67 17.62"></path></svg>Нет сети. Пересчитали по курсу от 20 ноября.</div>
+      </sc-if>
+
+      <section aria-label="Итог за ноябрь" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px 8px; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">К оплате в ноябре, всё в рублях</span>
+        <span style="margin-top: 6px; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 36px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums">≈ 88 285<span style="color: var(--ink3); font-weight: 600"> ₽</span></span>
+        <span style="margin-top: 4px; font-size: 13px; color: var(--ink3)">{{rateNote}}</span>
+        <div style="margin-top: 12px; display: flex; flex-direction: column">
+          <sc-for list="{{curRows}}" as="r" hint-placeholder-count="3">
+            <div style="min-height: 48px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums">
+              <span style="font-family: 'Exo 2', 'Inter', sans-serif; font-size: 13px; font-weight: 900">{{r.code}}</span>
+              <span style="font-size: 16px; font-weight: 700; color: {{r.color}}">{{r.amount}}</span>
+              <span style="font-size: 13px; color: var(--ink3); text-align: right">{{r.conv}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-label="Прогноз на полгода" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Следующие 6 месяцев</span>
+          <span style="font-size: 12px; color: var(--ink3)">тыс. ₽</span>
+        </div>
+        <div style="height: 156px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+              <span style="font-size: 12px; font-weight: {{b.w}}; color: {{b.tc}}; font-variant-numeric: tabular-nums">{{b.v}}</span>
+              <span style="width: 100%; height: {{b.h}}px; border-radius: 6px 6px 3px 3px; background: {{b.c}}"></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: -6px">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="6">
+            <span style="text-align: center; font-size: 12px; font-weight: {{b.w}}; color: {{b.tc}}">{{b.m}}</span>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-label="Курсы ЦБ" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 14px 14px 6px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Курсы ЦБ РФ</span>
+          <span style="font-size: 12px; color: var(--ink3)">{{rateDate}}</span>
+        </div>
+        <sc-for list="{{rates}}" as="r" hint-placeholder-count="2">
+          <div style="min-height: 44px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums">
+            <span style="width: 44px; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 13px; font-weight: 900">{{r.code}}</span>
+            <span style="flex: 1; font-size: 16px; font-weight: 700">{{r.val}}</span>
+            <span style="font-size: 13px; color: var(--ink3)">{{r.delta}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</sc-if>
+
+<!-- ============ НАСТРОЙКИ ============ -->
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+  <header style="height: 56px; flex: none; display: flex; align-items: center; padding: 0 12px">
+    <h1 style="margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 24px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em">Настройки</h1>
+  </header>
+  <main style="{{mainScroll}}; flex: 1; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px">
+
+      <section aria-label="Облако" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+        <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Облачная копия · Firebase</span>
+        <sc-if value="{{logged}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span aria-hidden="true" style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: var(--accent-soft); color: var(--on-accent-soft); display: inline-flex; align-items: center; justify-content: center; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 18px; font-weight: 800">И</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">ivan.petrov@example.com</span>
+              <span style="font-size: 13px; color: var(--ink3)">Копия: сегодня в 14:32 · 6 платежей</span>
+            </span>
+            <button type="button" aria-label="Выйти" onClick="{{logout}}" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--ink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M15 16.5V19C15 20.1046 14.1046 21 13 21H6C4.89543 21 4 20.1046 4 19L4 5C4 3.89543 4.89543 3 6 3L13 3C14.1046 3 15 3.89543 15 5V7.5M9 12H20M17.5 9.5L20 12L17.5 14.5"></path></svg></button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+            <button type="button" style="height: 48px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 700 14px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="M7.5 18.5H6.75C4.68 18.5 3 16.82 3 14.75C3 12.85 4.41 11.28 6.25 11.03C6.73 8.17 9.11 6 12 6C14.89 6 17.27 8.17 17.75 11.03C19.59 11.28 21 12.85 21 14.75C21 16.82 19.32 18.5 17.25 18.5H16.5M12 20V12.5M9.5 15L12 12.5L14.5 15"></path></svg>Сохранить</button>
+            <button type="button" style="height: 48px; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="M7.5 18.5H6.75C4.68 18.5 3 16.82 3 14.75C3 12.85 4.41 11.28 6.25 11.03C6.73 8.17 9.11 6 12 6C14.89 6 17.27 8.17 17.75 11.03C19.59 11.28 21 12.85 21 14.75C21 16.82 19.32 18.5 17.25 18.5H16.5M12 12.5V20M9.5 17.5L12 20L14.5 17.5"></path></svg>Восстановить</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{guest}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink2)">Войдите, чтобы хранить копию платежей в облаке и перенести их на другой телефон.</p>
+          <button type="button" onClick="{{openLogin}}" style="height: 48px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font: 700 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Войти или создать аккаунт</button>
+        </sc-if>
+      </section>
+
+      <section aria-label="Оформление" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Тема</span>
+          <div role="group" aria-label="Тема" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+            <sc-for list="{{themeSeg}}" as="o" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 'Inter', system-ui, sans-serif; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round"><path d="{{o.d}}"></path></svg>{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Язык</span>
+          <div role="group" aria-label="Язык" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+            <sc-for list="{{langSeg}}" as="o" hint-placeholder-count="2">
+              <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 9px; cursor: pointer; font: 600 14px/1 'Inter', system-ui, sans-serif; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Напоминания" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 8px 6px 12px 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span id="l-notif" style="font-size: 15px; font-weight: 600">Уведомления о сроках</span>
+            <span style="font-size: 13px; line-height: 1.35; color: var(--ink3)">В 10:00, за сколько дней указано в платеже</span>
+          </span>
+          <button type="button" role="switch" aria-checked="{{notifOn}}" aria-labelledby="l-notif" onClick="{{toggleNotif}}" style="width: 60px; height: 44px; flex: none; border: 0; padding: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 52px; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 16px; background: {{notifTrack}}; display: flex; justify-content: {{notifJustify}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.25)"></span></span></button>
+        </div>
+        <button type="button" style="align-self: flex-start; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--hover); color: var(--ink); font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer">Отправить тестовое</button>
+      </section>
+
+      <section aria-label="Календарь" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">Google Календарь</span>
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill: var(--paid)"></circle><path d="M6 10.4l2.7 2.7l5.3-5.7" style="fill: none; stroke: var(--on-paid); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round"></path></svg>5 из 6 платежей в календаре</span>
+        <span style="font-size: 13px; line-height: 1.35; color: var(--ink3)">Календарь «Незабудка» в Google-аккаунте телефона</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 2px">
+          <button type="button" style="height: 46px; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer">Добавить все</button>
+          <button type="button" style="height: 46px; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); font: 600 14px/1 'Inter', system-ui, sans-serif; cursor: pointer">Убрать события</button>
+        </div>
+      </section>
+
+      <section aria-label="Данные" style="background: var(--island); box-shadow: var(--island-ring); border-radius: 14px; padding: 14px 6px 6px; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 600; color: var(--ink2); padding: 0 8px 6px">Данные на телефоне</span>
+        <sc-for list="{{dataRows}}" as="r" hint-placeholder-count="4">
+          <button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); display: flex; align-items: center; gap: 12px; text-align: left; font: 500 15px/1.2 'Inter', system-ui, sans-serif; cursor: pointer">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; fill: none; stroke: var(--ink2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="{{r.d}}"></path></svg>
+            <span style="flex: 1">{{r.label}}</span>
+            <span style="font-size: 13px; color: var(--ink3)">{{r.hint}}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <p style="margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--ink3)">Незабудка 1.0</p>
+    </div>
+  </main>
+</sc-if>
+
+<!-- ============ НИЖНЯЯ НАВИГАЦИЯ ============ -->
+<sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+  <nav aria-label="Разделы" style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 0 2px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button type="button" aria-current="{{t.current}}" onClick="{{t.go}}" style="height: 56px; border: 0; border-radius: 12px; background: {{t.bg}}; color: {{t.fg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 12px/1 'Inter', system-ui, sans-serif; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="{{t.d}}"></path></svg>{{t.label}}</button>
+    </sc-for>
+  </nav>
+</sc-if>
+
+<!-- ============ ПЛАШКА «ОТМЕНИТЬ» ============ -->
+<sc-if value="{{showSnack}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: absolute; left: 10px; right: 10px; bottom: 74px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--tooltip); color: #ffffff; box-shadow: 0 12px 28px -8px rgba(0,0,0,.45)">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex: none"><circle cx="10" cy="10" r="9" style="fill: #3cc273"></circle><path d="M6 10.4l2.7 2.7l5.3-5.7" style="fill: none; stroke: #000000; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round"></path></svg>
+    <span style="flex: 1; font-size: 13px; line-height: 1.35"><b style="font-weight: 700">Аренда офиса оплачена.</b> Следующий платёж 22 декабря</span>
+    <button type="button" onClick="{{undo}}" style="flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.1); color: #81dcff; font: 700 14px/1 'Inter', system-ui, sans-serif; cursor: pointer">Отменить</button>
+  </div>
+</sc-if>
+
+<!-- ============ ДИАЛОГ УДАЛЕНИЯ ============ -->
+<sc-if value="{{showDelete}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; padding: 4px">
+    <div role="dialog" aria-modal="true" aria-labelledby="del-title" style="width: 100%; box-sizing: border-box; background: var(--raised); box-shadow: var(--shadow); border-radius: 18px; padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="del-title" style="margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 20px; font-weight: 800">Удалить «{{delName}}»?</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink2)">Платёж и история оплат удалятся с телефона, событие уберём из календаря. Отменить не получится.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px">
+        <button type="button" onClick="{{cancelDelete}}" style="height: 50px; border: 0; border-radius: 12px; background: var(--hover); color: var(--ink); font: 600 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Отмена</button>
+        <button type="button" onClick="{{confirmDelete}}" style="height: 50px; border: 0; border-radius: 12px; background: var(--overdue); color: var(--on-overdue); font: 700 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">Удалить</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ============ ВХОД ============ -->
+<sc-if value="{{showLogin}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; padding: 4px">
+    <div role="dialog" aria-modal="true" aria-labelledby="login-title" style="width: 100%; box-sizing: border-box; background: var(--raised); box-shadow: var(--shadow); border-radius: 18px; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+      <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong)"></span>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <h2 id="login-title" style="margin: 0; font-family: 'Exo 2', 'Inter', sans-serif; font-size: 22px; font-weight: 900; text-transform: uppercase">Облако</h2>
+        <button type="button" aria-label="Закрыть" onClick="{{closeLogin}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--hover); color: var(--ink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round"><path d="M18 6L6 18M6 6L18 18"></path></svg></button>
+      </div>
+      <div role="group" aria-label="Режим" style="display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg-track)">
+        <sc-for list="{{authSeg}}" as="o" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 9px; cursor: pointer; font: 600 14px/1 'Inter', system-ui, sans-serif; background: {{o.bg}}; color: {{o.fg}}; box-shadow: {{o.sh}}">{{o.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="l-email" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Email</label>
+        <input id="l-email" type="email" defaultValue="ivan.petrov@example.com" style="height: 48px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 9px; outline: none; background: var(--inset); color: var(--ink); font: 500 16px/1 'Inter', system-ui, sans-serif">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="l-pass" style="font-size: 13px; font-weight: 600; color: var(--ink2)">Пароль</label>
+        <div style="position: relative">
+          <input id="l-pass" type="password" defaultValue="password" style="height: 48px; width: 100%; box-sizing: border-box; padding: 0 52px 0 14px; border: 0; border-radius: 9px; outline: none; background: var(--inset); color: var(--ink); box-shadow: inset 0 0 0 2px var(--focus); font: 500 16px/1 'Inter', system-ui, sans-serif">
+          <button type="button" aria-label="Показать пароль" style="position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round"><path d="M3 12C4.8 8.1 8.1 6 12 6C15.9 6 19.2 8.1 21 12C19.2 15.9 15.9 18 12 18C8.1 18 4.8 15.9 3 12ZM14.75 12A2.75 2.75 0 1 1 9.25 12A2.75 2.75 0 1 1 14.75 12Z"></path></svg></button>
+        </div>
+      </div>
+      <button type="button" onClick="{{doLogin}}" style="height: 52px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font: 700 15px/1 'Inter', system-ui, sans-serif; cursor: pointer">{{authCta}}</button>
+      <p style="margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink3); text-align: center">В облако уходят только платежи и история. Фото и аудио остаются на телефоне.</p>
+    </div>
+  </div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scheme":{"editor":"enum","options":["light","dark"],"default":"light"},"screen":{"editor":"enum","options":["payments","payment","photo","totals","settings"],"default":"payments"},"state":{"editor":"enum","options":["default","empty","swipe","undo","delete","edit","new","errors","offline","out","login"],"default":"default"},"height":{"editor":null,"default":844},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const LIGHT = { canvas: '#f4f4f4', island: '#ffffff', islandRing: '0 0 0 1px rgba(0,0,0,.04)', raised: '#ffffff', inset: '#f4f4f4', hover: '#efefef', segTrack: 'rgba(0,0,0,.08)', segActive: '#ffffff', segShadow: '0 1px 2px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.05)', line: 'rgba(0,0,0,.08)', lineStrong: 'rgba(0,0,0,.16)', ink: '#000000', ink2: '#4d4d4d', ink3: '#6b6b6b', ink4: '#a6a6a6', primary: '#4cc6f1', onPrimary: '#000000', accentSoft: '#d2f3ff', onAccentSoft: '#000000', focus: '#006e8c', navActive: '#000000', onNavActive: '#ffffff', paid: '#1f9d55', onPaid: '#ffffff', paidInk: '#177a41', soon: '#ffc21a', onSoon: '#000000', soonInk: '#8a6100', soonSoft: '#fff6de', overdue: '#e5383b', onOverdue: '#ffffff', overdueInk: '#c11f25', later: '#d6d6d6', onLater: '#000000', tooltip: '#182d48', shadow: '0 0 0 1px rgba(0,0,0,.06), 0 4px 12px -2px rgba(0,0,0,.10), 0 16px 32px -12px rgba(0,0,0,.18)', scrim: 'rgba(0,0,0,.4)', heroBg: 'linear-gradient(135deg, #4cc6f1 0%, #81dcff 55%, #d2f3ff 100%)', heroInk: '#000000', heroInk2: 'rgba(0,0,0,.66)', barCur: '#000000', bar: '#4cc6f1', switchOff: '#d6d6d6' };
+    const DARK = { canvas: '#232323', island: '#0d0d0d', islandRing: 'none', raised: '#262626', inset: '#000000', hover: '#262626', segTrack: 'rgba(0,0,0,.35)', segActive: '#333333', segShadow: '0 0 0 1px rgba(255,255,255,.08)', line: 'rgba(255,255,255,.08)', lineStrong: 'rgba(255,255,255,.16)', ink: '#f4f4f4', ink2: '#bdbdbd', ink3: '#8f8f8f', ink4: '#5c5c5c', primary: '#4cc6f1', onPrimary: '#000000', accentSoft: '#10303b', onAccentSoft: '#4cc6f1', focus: '#4cc6f1', navActive: '#f4f4f4', onNavActive: '#000000', paid: '#3cc273', onPaid: '#000000', paidInk: '#5ed48c', soon: '#ffc94a', onSoon: '#000000', soonInk: '#ffd36b', soonSoft: 'rgba(255,194,26,.12)', overdue: '#ff5a5f', onOverdue: '#000000', overdueInk: '#ff7a7e', later: '#3a3a3a', onLater: '#f4f4f4', tooltip: '#182d48', shadow: '0 0 0 1px rgba(255,255,255,.08), 0 16px 40px -12px rgba(0,0,0,.7)', scrim: 'rgba(0,0,0,.6)', heroBg: 'linear-gradient(135deg, #025066 0%, #10303b 55%, #0d0d0d 100%)', heroInk: '#f4f4f4', heroInk2: 'rgba(244,244,244,.72)', barCur: '#4cc6f1', bar: '#3a3a3a', switchOff: '#3a3a3a' };
+    const toVars = (t) => Object.keys(t).map((k) => '--' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()) + ':' + t[k]).join(';');
+
+    const st = this.state || {};
+    const p = this.props;
+    const set = (o) => this.setState(o);
+    const NB = ' ';
+    const scheme = st.scheme || p.scheme || 'light';
+    const screen = st.screen || p.screen || 'payments';
+    const view = st.view !== undefined ? st.view : (p.state || 'default');
+    const H = Number(p.height) || 844;
+    const tall = H > 844;
+
+    const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; if (a > 10 && a < 20) return f[2]; if (b > 1 && b < 5) return f[1]; if (b === 1) return f[0]; return f[2]; };
+    const days = (n) => n + NB + plural(n, ['день', 'дня', 'дней']);
+    const fmt = (n) => n.toLocaleString('ru-RU', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).replace(/\s/g, NB);
+    const SYM = ['₽', '$', '€'];
+    const REP = ['Разово', 'Раз в неделю', 'Каждый месяц', 'Раз в год'];
+
+    const PAYS = [
+      { id: 'rent', name: 'Аренда офиса', num: 85000, cur: 0, rep: 2, rem: 2, note: 'Договор № 14, без пени до 25-го', date: '22 ноября 2026', due: '22 ноября', month: 'nov', diff: -2, photo: true, voice: true, cal: true, hist: [['22 октября 2026', '85 000 ₽'], ['22 сентября 2026', '85 000 ₽'], ['22 августа 2026', '80 000 ₽']] },
+      { id: 'server', name: 'Сервер VPS', num: 24.9, cur: 2, rep: 2, rem: 2, note: '', date: '27 ноября 2026', due: '27 ноября', month: 'nov', diff: 3, photo: false, voice: false, cal: true, hist: [['27 октября 2026', '24,90 €'], ['27 сентября 2026', '24,90 €']] },
+      { id: 'net', name: 'Интернет в офисе', num: 900, cur: 0, rep: 2, rem: 1, note: 'Лицевой счёт 5521-08', date: '28 ноября 2026', due: '28 ноября', month: 'nov', diff: 4, photo: false, voice: false, cal: true, hist: [['28 октября 2026', '900 ₽']] },
+      { id: 'music', name: 'Музыкальная подписка', num: 299, cur: 0, rep: 2, rem: 0, note: '', date: '2 декабря 2026', due: '2 декабря', month: 'dec', diff: 8, photo: false, voice: false, cal: false, hist: [['2 ноября 2026', '299 ₽']] },
+      { id: 'domain', name: 'Домен nezabudka.app', num: 15, cur: 1, rep: 3, rem: 3, note: '', date: '3 декабря 2026', due: '3 декабря', month: 'dec', diff: 9, photo: false, voice: false, cal: true, hist: [['3 декабря 2025', '12 $']] },
+      { id: 'ins', name: 'Страховка автомобиля', num: 18400, cur: 0, rep: 0, rem: 3, note: 'ОСАГО, полис до 15.12', date: '15 декабря 2026', due: '15 декабря', month: 'dec', diff: 21, photo: false, voice: false, cal: true, hist: [] }
+    ];
+    const paidRent = st.paid !== undefined ? st.paid : view === 'undo';
+    const removed = st.removed || [];
+    const list = PAYS.filter((x) => removed.indexOf(x.id) < 0).map((x) => (x.id === 'rent' && paidRent)
+      ? Object.assign({}, x, { date: '22 декабря 2026', due: '22 декабря', month: 'dec', diff: 28, hist: [['24 ноября 2026', '85 000 ₽']].concat(x.hist) })
+      : x);
+    const statusOf = (x) => {
+      const kind = x.diff < 0 ? 'overdue' : (x.diff <= 7 ? 'soon' : 'later');
+      const text = x.diff < 0 ? 'Просрочен на ' + days(-x.diff) : (x.diff === 0 ? 'Сегодня' : 'Через ' + days(x.diff));
+      return { kind, text };
+    };
+
+    // ---------- список ----------
+    const filter = st.filter || 0;
+    const isEmpty = screen === 'payments' && view === 'empty' && !st.demo;
+    const cntSoon = list.filter((x) => x.diff >= 0 && x.diff <= 7).length;
+    const cntOver = list.filter((x) => x.diff < 0).length;
+    const FL = [['Все', list.length], ['Скоро', cntSoon], ['Просрочено', cntOver]];
+    const filters = FL.map((f, i) => ({
+      label: f[0], count: f[1], pressed: i === filter,
+      bg: i === filter ? 'var(--seg-active)' : 'transparent', fg: i === filter ? 'var(--ink)' : 'var(--ink2)', sh: i === filter ? 'var(--seg-shadow)' : 'none',
+      badgeBg: i === 2 && f[1] > 0 ? 'var(--overdue)' : 'var(--seg-track)', badgeFg: i === 2 && f[1] > 0 ? 'var(--on-overdue)' : 'var(--ink2)',
+      pick: () => set({ filter: i })
+    }));
+    const pass = (x) => filter === 0 || (filter === 1 && x.diff >= 0 && x.diff <= 7) || (filter === 2 && x.diff < 0);
+    const delId = st.delId || 'net';
+    const showDelete = screen === 'payments' && view === 'delete';
+    const card = (x) => {
+      const s = statusOf(x);
+      const swR = view === 'swipe' && x.id === 'rent';
+      const swL = showDelete && x.id === delId;
+      return {
+        name: x.name, amount: fmt(x.num), sym: NB + SYM[x.cur], due: x.due, status: s.text,
+        aria: x.name + ', ' + fmt(x.num) + ' ' + SYM[x.cur] + ', ' + s.text,
+        gOverdue: s.kind === 'overdue', gSoon: s.kind === 'soon', gLater: s.kind === 'later',
+        stColor: s.kind === 'overdue' ? 'var(--overdue-ink)' : (s.kind === 'soon' ? 'var(--soon-ink)' : 'var(--ink3)'),
+        stWeight: s.kind === 'later' ? 500 : 700,
+        amountColor: s.kind === 'overdue' ? 'var(--overdue-ink)' : 'var(--ink)',
+        ring: s.kind === 'overdue' ? 'inset 0 0 0 1.5px var(--overdue)' : (swR || swL ? 'var(--shadow)' : 'var(--island-ring)'),
+        photo: x.photo, voice: x.voice, repeats: x.rep > 0,
+        swR, swL, dx: swR ? 104 : (swL ? -104 : 0),
+        under: swR ? 'var(--paid)' : (swL ? 'var(--overdue)' : 'transparent'),
+        open: () => set({ screen: 'payment', view: 'edit', payId: x.id, snack: false })
+      };
+    };
+    const MONTHS = [['nov', 'Ноябрь'], ['dec', 'Декабрь']];
+    const sumText = (items) => [0, 1, 2].map((c) => items.filter((x) => x.cur === c).reduce((a, x) => a + x.num, 0)).map((v, c) => v ? fmt(v) + NB + SYM[c] : '').filter(Boolean).join(' · ');
+    const sections = isEmpty ? [] : MONTHS.map((m) => {
+      const items = list.filter((x) => x.month === m[0] && pass(x)).sort((a, b) => a.diff - b.diff);
+      return { title: m[1], sum: sumText(items), cards: items.map(card) };
+    }).filter((s) => s.cards.length);
+    const nov = list.filter((x) => x.month === 'nov');
+    const heroRows = [0, 1, 2].map((c) => ({ c, v: nov.filter((x) => x.cur === c).reduce((a, x) => a + x.num, 0) })).filter((r) => r.v).map((r) => ({ val: fmt(r.v), sym: NB + SYM[r.c] }));
+    const over = list.filter((x) => x.diff < 0);
+    const heroOverdue = 'Просрочено ' + over.map((x) => fmt(x.num) + NB + SYM[x.cur]).join(', ');
+
+    // ---------- платёж ----------
+    const isNew = view === 'new' || view === 'errors';
+    const cur = list.find((x) => x.id === (st.payId || 'rent')) || list[0] || PAYS[0];
+    const cs = statusOf(cur);
+    const pickCur = st.cur !== undefined ? st.cur : (isNew ? 0 : cur.cur);
+    const pickRep = st.rep !== undefined ? st.rep : (isNew ? 2 : cur.rep);
+    const pickRem = st.rem !== undefined ? st.rem : (isNew ? 2 : cur.rem);
+    const seg = (labels, active, key, arias) => labels.map((l, i) => ({
+      label: l, aria: arias ? arias[i] : l, pressed: i === active,
+      bg: i === active ? 'var(--seg-active)' : 'transparent', fg: i === active ? 'var(--ink)' : 'var(--ink2)', sh: i === active ? 'var(--seg-shadow)' : 'none',
+      pick: () => { const o = {}; o[key] = i; set(o); }
+    }));
+    const pay = {
+      status: cs.text, due: cur.due, repText: REP[cur.rep].toLowerCase(),
+      stColor: cs.kind === 'overdue' ? 'var(--overdue-ink)' : (cs.kind === 'soon' ? 'var(--soon-ink)' : 'var(--ink)'),
+      glyphBg: cs.kind === 'overdue' ? 'var(--overdue)' : (cs.kind === 'soon' ? 'var(--soon)' : 'var(--later)'),
+      glyphFg: cs.kind === 'overdue' ? 'var(--on-overdue)' : (cs.kind === 'soon' ? 'var(--on-soon)' : 'var(--on-later)'),
+      photo: !isNew && cur.photo, voice: !isNew && cur.voice, noVoice: isNew || !cur.voice,
+      hist: cur.hist.map((h) => ({ date: h[0], sum: h[1] })), noHist: !cur.hist.length
+    };
+    const ERR = 'inset 0 0 0 2px var(--overdue-ink)';
+    const FOCUS = 'inset 0 0 0 2px var(--focus)';
+    const form = isNew
+      ? { name: view === 'errors' ? '' : 'Абонемент в зал', amount: view === 'errors' ? '0' : '', date: '1 декабря 2026', note: '',
+          nameRing: view === 'errors' ? ERR : FOCUS, amountRing: view === 'errors' ? ERR : 'none', nameErr: view === 'errors', amountErr: view === 'errors' }
+      : { name: cur.name, amount: fmt(cur.num), date: cur.date, note: cur.note, nameRing: 'none', amountRing: 'none', nameErr: false, amountErr: false };
+    const calOn = st.calOn !== undefined ? st.calOn : (isNew ? true : cur.cal);
+    const WAVE = [8, 14, 22, 12, 26, 18, 10, 20, 28, 16, 9, 19, 24, 13, 7, 17, 23, 11, 15, 21, 9, 6];
+    const wave = WAVE.map((h, i) => ({ h, c: i < 7 ? 'var(--primary)' : 'var(--ink4)' }));
+
+    // ---------- итоги ----------
+    const offline = screen === 'totals' && view === 'offline';
+    const bars = [['Ноя', 88.3], ['Дек', 108.2], ['Янв', 88.6], ['Фев', 88.6], ['Мар', 88.6], ['Апр', 88.6]].map((b, i) => ({
+      m: b[0], v: String(b[1]).replace('.', ','), h: Math.round(b[1] / 108.2 * 112),
+      c: i === 0 ? 'var(--bar-cur)' : 'var(--bar)', tc: i === 0 ? 'var(--ink)' : 'var(--ink3)', w: i === 0 ? 700 : 500
+    }));
+    const curRows = [
+      { code: 'RUB', amount: '85 900 ₽', conv: '', color: 'var(--ink)' },
+      { code: 'EUR', amount: '24,90 €', conv: '≈ 2 385 ₽ · ' + (offline ? '95,41' : '95,80'), color: 'var(--ink)' },
+      { code: 'USD', amount: '0 $', conv: 'в ноябре нет', color: 'var(--ink4)' }
+    ];
+    const rates = offline
+      ? [{ code: 'USD', val: '80,85 ₽', delta: 'от 20 ноября' }, { code: 'EUR', val: '95,41 ₽', delta: 'от 20 ноября' }]
+      : [{ code: 'USD', val: '81,20 ₽', delta: '↑ 0,35 за день' }, { code: 'EUR', val: '95,80 ₽', delta: '↓ 0,12 за день' }];
+
+    // ---------- настройки ----------
+    const logged = st.logged !== undefined ? st.logged : !(view === 'out' || view === 'login');
+    const showLogin = screen === 'settings' && (st.login !== undefined ? st.login : view === 'login');
+    const themeIdx = st.themeIdx !== undefined ? st.themeIdx : (scheme === 'dark' ? 2 : 0);
+    const ICON = {
+      monitor: 'M4 6C4 5.45 4.45 5 5 5H19C19.55 5 20 5.45 20 6V15C20 15.55 19.55 16 19 16H5C4.45 16 4 15.55 4 15V6ZM9 19.5H15M12 16V19.5',
+      sun: 'M15.75 12A3.75 3.75 0 1 1 8.25 12A3.75 3.75 0 1 1 15.75 12ZM12 3.75V5.5M12 18.5V20.25M3.75 12H5.5M18.5 12H20.25M6.17 6.17L7.4 7.4M16.6 16.6L17.83 17.83M6.17 17.83L7.4 16.6M16.6 7.4L17.83 6.17',
+      moon: 'M19.5 14.25A7.5 7.5 0 0 1 9.75 4.5A7.75 7.75 0 1 0 19.5 14.25Z',
+      doc: 'M19 8.625V18C19 19.6569 17.6569 21 16 21H8C6.34315 21 5 19.6569 5 18L5 6C5 4.34315 6.34315 3 8 3L13.5 3L19 8.625ZM13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625L19 8.625M9 13L15 13M9 17H15',
+      chart: 'M6 19V12M12 19V6M18 19V10M4 19.5H20',
+      sliders: 'M4 7H13.5M18.5 7H20M4 17H7.5M12.5 17H20M18.5 7A2.5 2.5 0 1 1 13.5 7A2.5 2.5 0 1 1 18.5 7ZM12.5 17A2.5 2.5 0 1 1 7.5 17A2.5 2.5 0 1 1 12.5 17Z',
+      table: 'M4 6A2 2 0 0 1 6 4H18A2 2 0 0 1 20 6V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V6ZM4 10H20M10 10V20',
+      down: 'M12 4V15M7.5 10.5L12 15L16.5 10.5M5 19.5H19',
+      up: 'M12 15V4M7.5 8.5L12 4L16.5 8.5M5 19.5H19',
+      spark: 'M12 4L13.6 9.4L19 11L13.6 12.6L12 18L10.4 12.6L5 11L10.4 9.4L12 4Z'
+    };
+    const themeSeg = [['Авто', ICON.monitor], ['Светлая', ICON.sun], ['Тёмная', ICON.moon]].map((t, i) => ({
+      label: t[0], d: t[1], pressed: i === themeIdx,
+      bg: i === themeIdx ? 'var(--seg-active)' : 'transparent', fg: i === themeIdx ? 'var(--ink)' : 'var(--ink2)', sh: i === themeIdx ? 'var(--seg-shadow)' : 'none',
+      pick: () => set({ themeIdx: i, scheme: i === 2 ? 'dark' : 'light' })
+    }));
+    const notifOn = st.notif !== undefined ? st.notif : true;
+    const authIdx = st.auth || 0;
+
+    const isTab = screen === 'payments' || screen === 'totals' || screen === 'settings';
+    const tabs = [['payments', 'Платежи', ICON.doc], ['totals', 'Итоги', ICON.chart], ['settings', 'Настройки', ICON.sliders]].map((t) => ({
+      label: t[1], d: t[2], current: t[0] === screen ? 'page' : 'false',
+      bg: t[0] === screen ? 'var(--nav-active)' : 'transparent', fg: t[0] === screen ? 'var(--on-nav-active)' : 'var(--ink2)',
+      go: () => set({ screen: t[0], view: 'default', login: false, snack: false })
+    }));
+
+    return {
+      vars: toVars(scheme === 'dark' ? DARK : LIGHT),
+      rootH: H + 'px',
+      mainScroll: tall ? 'overflow: visible' : 'overflow-y: auto',
+      isPayments: screen === 'payments', isPayment: screen === 'payment', isPhoto: screen === 'photo', isTotals: screen === 'totals', isSettings: screen === 'settings',
+      showNav: isTab,
+
+      hasList: !isEmpty, isEmpty, filterEmpty: !isEmpty && sections.length === 0,
+      heroRows, heroCount: nov.length + NB + plural(nov.length, ['платёж', 'платежа', 'платежей']),
+      heroHasOverdue: over.length > 0, heroClean: over.length === 0, heroOverdue,
+      filters, sections,
+      openNew: () => set({ screen: 'payment', view: 'new', cur: undefined, rep: undefined, rem: undefined, calOn: undefined, snack: false }),
+      fillDemo: () => set({ demo: true, view: 'default' }),
+      showSnack: screen === 'payments' && (st.snack !== undefined ? st.snack : view === 'undo'),
+      undo: () => set({ paid: false, snack: false }),
+      showDelete, delName: (list.find((x) => x.id === delId) || PAYS[2]).name,
+      cancelDelete: () => set({ view: 'default' }),
+      confirmDelete: () => set({ view: 'default', removed: removed.concat([delId]) }),
+
+      payTitle: isNew ? 'Новый платёж' : 'Платёж', isEdit: !isNew, pay, form,
+      curSeg: seg(SYM, pickCur, 'cur', ['Рубли', 'Доллары', 'Евро']),
+      repSeg: seg(['Разово', 'Неделя', 'Месяц', 'Год'], pickRep, 'rep'),
+      remSeg: seg(['В срок', 'За 1 день', 'За 3 дня', 'За неделю'], pickRem, 'rem'),
+      photoCamLabel: pay.photo ? 'Переснять' : 'Сфотографировать',
+      wave,
+      calOn, calTrack: calOn ? 'var(--paid)' : 'var(--switch-off)', calJustify: calOn ? 'flex-end' : 'flex-start',
+      toggleCal: () => set({ calOn: !calOn }),
+      back: () => set({ screen: 'payments', view: 'default', cur: undefined, rep: undefined, rem: undefined, calOn: undefined }),
+      save: () => set({ screen: 'payments', view: 'default', cur: undefined, rep: undefined, rem: undefined, calOn: undefined }),
+      saveLabel: isNew ? 'Добавить платёж' : 'Сохранить',
+      markPaid: () => set({ screen: 'payments', view: 'default', paid: true, snack: true }),
+      askDelete: () => set({ screen: 'payments', view: 'delete', delId: cur.id }),
+      openPhoto: () => set({ screen: 'photo' }),
+      closePhoto: () => set({ screen: 'payment', view: 'edit', payId: 'rent' }),
+
+      offline, bars, curRows, rates,
+      rateNote: offline ? 'По сохранённому курсу ЦБ от 20 ноября' : 'По курсу ЦБ на 24 ноября',
+      rateDate: offline ? 'от 20 ноября' : 'на 24 ноября',
+
+      logged, guest: !logged, showLogin,
+      logout: () => set({ logged: false }),
+      openLogin: () => set({ login: true }),
+      closeLogin: () => set({ login: false }),
+      doLogin: () => set({ login: false, logged: true }),
+      authSeg: seg(['Вход', 'Регистрация'], authIdx, 'auth'),
+      authCta: authIdx === 0 ? 'Войти' : 'Создать аккаунт',
+      themeSeg, langSeg: seg(['Русский', 'English'], st.lang || 0, 'lang'),
+      notifOn, notifTrack: notifOn ? 'var(--paid)' : 'var(--switch-off)', notifJustify: notifOn ? 'flex-end' : 'flex-start',
+      toggleNotif: () => set({ notif: !notifOn }),
+      dataRows: [
+        { label: 'Экспорт в CSV', hint: 'таблица', d: ICON.table },
+        { label: 'Резервная копия', hint: 'JSON', d: ICON.down },
+        { label: 'Импорт из файла', hint: 'JSON', d: ICON.up },
+        { label: 'Заполнить демо-данными', hint: '', d: ICON.spark }
+      ],
+      tabs
+    };
+  }
+}
+</script>
+</body>
+</html>
