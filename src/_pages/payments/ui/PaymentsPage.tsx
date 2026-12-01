@@ -1,47 +1,56 @@
 import IconPlus from '@tabler/icons-react-native/IconPlus';
-import { Link } from 'expo-router';
-import { View } from 'react-native';
+import { Link, router } from 'expo-router';
+import { ScrollView, View } from 'react-native';
 
-import { PaymentCard } from '@/entities/payment';
+import { getMonthTotals, parseDay, PaymentCard, sortPaymentsByDue, usePaymentStore } from '@/entities/payment';
 
 import { IconButton } from '@/shared/ui/icon-button';
-import { StubScreen } from '@/shared/ui/stub-screen';
+import { ScreenHeader } from '@/shared/ui/screen-header';
 import { createStyles } from '@/shared/ui/theme';
 
-function daysFromToday(offset: number) {
-	const date = new Date();
-	date.setDate(date.getDate() + offset);
-	return date;
-}
+import { MonthSummary } from './MonthSummary';
 
+/** Экран «Платежи»: итог месяца и платежи по возрастанию срока. */
 export function PaymentsPage() {
 	const styles = useStyles();
+	const payments = usePaymentStore((state) => state.payments);
+	const totals = getMonthTotals(payments, new Date());
 
 	return (
-		<StubScreen
-			title='Платежи'
-			headerActions={
-				<Link href={{ pathname: '/payment/[id]', params: { id: 'new' } }} asChild>
-					<IconButton icon={IconPlus} variant='primary' accessibilityLabel='Новый платёж' />
-				</Link>
-			}
-			description='Список платежей по месяцам. Появится на шаге 5.'
-			links={[
-				{ label: 'Открыть платёж «Аренда офиса»', href: { pathname: '/payment/[id]', params: { id: 'rent' } } },
-			]}
-		>
-			{/* Временные образцы состояний карточки, их заменит список платежей на шаге 5 */}
-			<View style={styles.samples}>
-				<PaymentCard name='Аренда офиса' amount={45000} currency='RUB' due={daysFromToday(-1)} />
-				<PaymentCard name='Хостинг' amount={12} currency='USD' due={daysFromToday(3)} />
-				<PaymentCard name='Подписка на музыку' amount={299} currency='RUB' due={daysFromToday(21)} />
-			</View>
-		</StubScreen>
+		<View style={styles.root}>
+			<ScreenHeader
+				title='Платежи'
+				actions={
+					<Link href={{ pathname: '/payment/[id]', params: { id: 'new' } }} asChild>
+						<IconButton icon={IconPlus} variant='primary' accessibilityLabel='Новый платёж' />
+					</Link>
+				}
+			/>
+			<ScrollView contentContainerStyle={styles.content}>
+				<MonthSummary totals={totals} />
+				{/* Простой список, его заменят секции по месяцам на шаге 5 */}
+				{sortPaymentsByDue(payments).map((payment) => (
+					<PaymentCard
+						key={payment.id}
+						name={payment.name}
+						amount={payment.amount}
+						currency={payment.currency}
+						due={parseDay(payment.due)}
+						onPress={() => router.push({ pathname: '/payment/[id]', params: { id: payment.id } })}
+					/>
+				))}
+			</ScrollView>
+		</View>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	samples: {
+	root: {
+		flex: 1,
+		padding: t.space.xs,
+		backgroundColor: t.colors.canvas,
+	},
+	content: {
 		gap: t.space.xs,
 	},
 }));

@@ -1,37 +1,41 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
+import { usePaymentStore } from '@/entities/payment';
+
+import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
-
-import { StubScreen } from '@/shared/ui/stub-screen';
-import { TextField } from '@/shared/ui/text-field';
 import { createStyles } from '@/shared/ui/theme';
 
+import { PaymentForm } from './PaymentForm';
+
+/** Экран платежа: форма нового платежа при `id === 'new'`, иначе правка существующего. */
 export function PaymentPage() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const isNew = id === 'new';
+	const payment = usePaymentStore((state) => state.payments.find((item) => item.id === id));
 	const styles = useStyles();
 
 	return (
 		<>
 			<Stack.Screen options={{ title: isNew ? 'Новый платёж' : 'Платёж' }} />
-			<StubScreen
-				description={
-					isNew ? 'Форма нового платежа.' : `Карточка платежа «${id}»: форма, вложения, история оплат.`
-				}
-				links={isNew ? [] : [{ label: 'Фото чека', href: '/receipt-photo' }]}
-			>
-				{/* Временные образцы состояний поля, их заменит форма платежа на шаге 4 */}
-				<Island style={styles.samples}>
-					<TextField label='Название' placeholder='Например, аренда' />
-					<TextField label='Название' defaultValue='' error='Введите название' />
-				</Island>
-			</StubScreen>
+			{isNew || payment ? (
+				<PaymentForm key={id} payment={payment} />
+			) : (
+				<View style={styles.root}>
+					<Island>
+						<AppText color='ink2'>Платёж не найден</AppText>
+					</Island>
+				</View>
+			)}
 		</>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	samples: {
-		gap: t.space.lg,
+	root: {
+		flex: 1,
+		padding: t.space.xs,
+		backgroundColor: t.colors.canvas,
 	},
 }));
