@@ -1,0 +1,32 @@
+import { Pressable, type PressableProps } from 'react-native';
+
+import { AppText } from '../app-text';
+import { createStyles } from '../theme';
+
+interface IButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+	label: string;
+}
+
+/** Основная кнопка: голубой фон, чёрная подпись. Работает внутри `Link asChild`; стиль ссылки не перекрывает стиль кнопки. */
+export function Button({ label, ...props }: IButtonProps) {
+	const styles = useStyles();
+
+	return (
+		<Pressable accessibilityRole='button' {...props} style={styles.button}>
+			<AppText variant='button' color='onPrimary'>
+				{label}
+			</AppText>
+		</Pressable>
+	);
+}
+
+const useStyles = createStyles((t) => ({
+	button: {
+		minHeight: t.size.button,
+		justifyContent: 'center',
+		alignItems: 'center',
+		paddingHorizontal: t.space.lg,
+		borderRadius: t.radius.button,
+		backgroundColor: t.colors.primary,
+	},
+}));

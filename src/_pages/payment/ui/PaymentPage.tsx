@@ -10,7 +10,6 @@ export function PaymentPage() {
 		<>
 			<Stack.Screen options={{ title: isNew ? 'Новый платёж' : 'Платёж' }} />
 			<StubScreen
-				title={isNew ? 'Новый платёж' : 'Платёж'}
 				description={
 					isNew ? 'Форма нового платежа.' : `Карточка платежа «${id}»: форма, вложения, история оплат.`
 				}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="center-hole">
+      <rect width="24" height="24" fill="#ffffff"/>
+      <circle cx="12" cy="12" r="2.7" fill="#000000"/>
+    </mask>
+  </defs>
+  <g transform="translate(512 512) scale(32) translate(-12 -12)">
+    <g mask="url(#center-hole)" fill="#ffffff">
+      <circle cx="12" cy="7.4" r="3.6"/>
+      <circle cx="16.37" cy="10.58" r="3.6"/>
+      <circle cx="14.7" cy="15.72" r="3.6"/>
+      <circle cx="9.3" cy="15.72" r="3.6"/>
+      <circle cx="7.63" cy="10.58" r="3.6"/>
+    </g>
+    <circle cx="12" cy="12" r="1.7" fill="#ffffff"/>
+  </g>
+</svg>

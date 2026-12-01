@@ -1,0 +1,66 @@
+import { Exo2_700Bold } from '@expo-google-fonts/exo-2/700Bold';
+import { Exo2_800ExtraBold } from '@expo-google-fonts/exo-2/800ExtraBold';
+import { Exo2_900Black } from '@expo-google-fonts/exo-2/900Black';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { useFonts } from 'expo-font';
+import { DefaultTheme, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, type ReactNode } from 'react';
+
+import { fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+const fonts = {
+	[fontFamily.exo700]: Exo2_700Bold,
+	[fontFamily.exo800]: Exo2_800ExtraBold,
+	[fontFamily.exo900]: Exo2_900Black,
+	[fontFamily.inter400]: Inter_400Regular,
+	[fontFamily.inter500]: Inter_500Medium,
+	[fontFamily.inter600]: Inter_600SemiBold,
+	[fontFamily.inter700]: Inter_700Bold,
+};
+
+const theme = lightTheme;
+
+const navigationTheme = {
+	...DefaultTheme,
+	colors: {
+		...DefaultTheme.colors,
+		primary: theme.colors.ink,
+		background: theme.colors.canvas,
+		card: theme.colors.canvas,
+		text: theme.colors.ink,
+		border: theme.colors.line,
+	},
+};
+
+/** Подключает тему и шрифты; пока шрифты грузятся, приложение остаётся на сплэш-экране. */
+export function AppProviders({ children }: { children: ReactNode }) {
+	const [fontsLoaded, fontsError] = useFonts(fonts);
+	// При ошибке загрузки открываемся с системным шрифтом, а не держим сплэш бесконечно.
+	const ready = fontsLoaded || fontsError != null;
+
+	useEffect(() => {
+		if (ready) {
+			void SplashScreen.hideAsync();
+		}
+	}, [ready]);
+
+	if (!ready) {
+		return null;
+	}
+
+	return (
+		<ThemeContext.Provider value={theme}>
+			<ThemeProvider value={navigationTheme}>
+				<StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+				{children}
+			</ThemeProvider>
+		</ThemeContext.Provider>
+	);
+}

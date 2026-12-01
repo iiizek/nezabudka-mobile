@@ -1,5 +1,12 @@
 import { Link, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+
+import { AppText } from '../app-text';
+import { Button } from '../button';
+import { Island } from '../island';
+import { ScreenHeader } from '../screen-header';
+import { createStyles } from '../theme';
 
 interface IStubLink {
 	label: string;
@@ -7,55 +14,37 @@ interface IStubLink {
 }
 
 interface IStubScreenProps {
-	title: string;
+	/** Заголовок экрана-вкладки; у экранов стека заголовок показывает шапка навигации. */
+	title?: string;
+	headerActions?: ReactNode;
 	description: string;
 	links?: IStubLink[];
 }
 
-/** Временный экран: показывает название и ссылки на соседние экраны, пока настоящий не сделан. */
-export function StubScreen({ title, description, links = [] }: IStubScreenProps) {
+/** Временный экран: показывает назначение экрана и ссылки на соседние экраны, пока настоящий не сделан. */
+export function StubScreen({ title, headerActions, description, links = [] }: IStubScreenProps) {
+	const styles = useStyles();
+
 	return (
 		<View style={styles.root}>
-			<Text style={styles.title}>{title}</Text>
-			<Text style={styles.description}>{description}</Text>
-			{links.map((link) => (
-				<Link key={link.label} href={link.href} asChild>
-					<Pressable accessibilityRole='button' style={styles.button}>
-						<Text style={styles.buttonText}>{link.label}</Text>
-					</Pressable>
-				</Link>
-			))}
+			{title && <ScreenHeader title={title} actions={headerActions} />}
+			<Island>
+				<AppText color='ink2'>{description}</AppText>
+				{links.map((link) => (
+					<Link key={link.label} href={link.href} asChild>
+						<Button label={link.label} />
+					</Link>
+				))}
+			</Island>
 		</View>
 	);
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((t) => ({
 	root: {
 		flex: 1,
-		gap: 12,
-		padding: 16,
-		backgroundColor: '#f4f4f4',
+		gap: t.space.xs,
+		padding: t.space.xs,
+		backgroundColor: t.colors.canvas,
 	},
-	title: {
-		fontSize: 24,
-		fontWeight: '900',
-		textTransform: 'uppercase',
-		color: '#000000',
-	},
-	description: {
-		fontSize: 15,
-		color: '#4d4d4d',
-	},
-	button: {
-		minHeight: 48,
-		justifyContent: 'center',
-		paddingHorizontal: 16,
-		borderRadius: 12,
-		backgroundColor: '#4cc6f1',
-	},
-	buttonText: {
-		fontSize: 15,
-		fontWeight: '700',
-		color: '#000000',
-	},
-});
+}));

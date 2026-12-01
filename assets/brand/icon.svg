@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#4cc6f1"/>
+  <g transform="translate(512 512) scale(36) translate(-12 -12)">
+    <circle cx="12" cy="7.4" r="3.6" fill="#ffffff"/>
+    <circle cx="16.37" cy="10.58" r="3.6" fill="#ffffff"/>
+    <circle cx="14.7" cy="15.72" r="3.6" fill="#ffffff"/>
+    <circle cx="9.3" cy="15.72" r="3.6" fill="#ffffff"/>
+    <circle cx="7.63" cy="10.58" r="3.6" fill="#ffffff"/>
+    <circle cx="12" cy="12" r="2.3" fill="#ffc21a"/>
+  </g>
+</svg>
