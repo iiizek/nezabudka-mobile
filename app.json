@@ -14,7 +14,7 @@
 				"monochromeImage": "./assets/images/android-icon-monochrome.png"
 			},
 			"predictiveBackGestureEnabled": false,
-			"permissions": ["READ_CALENDAR", "WRITE_CALENDAR"]
+			"permissions": ["READ_CALENDAR", "WRITE_CALENDAR", "POST_NOTIFICATIONS"]
 		},
 		"web": {
 			"output": "single",
@@ -54,6 +54,7 @@
 					"photosPermission": false
 				}
 			],
+			"expo-notifications",
 			"expo-asset"
 		],
 		"experiments": {

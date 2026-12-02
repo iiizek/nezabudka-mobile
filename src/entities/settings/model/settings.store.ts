@@ -11,16 +11,20 @@ interface ISettingsState {
 	themeMode: ThemeMode;
 	/** Язык, выбранный пользователем; `null`, пока не выбран и действует язык телефона. */
 	language: AppLanguage | null;
+	/** Включены ли уведомления о сроках платежей на этом телефоне. */
+	notificationsEnabled: boolean;
 }
 
 interface ISettingsActions {
 	setThemeMode: (mode: ThemeMode) => void;
 	setLanguage: (language: AppLanguage) => void;
+	setNotificationsEnabled: (enabled: boolean) => void;
 }
 
 export const initialSettingsState: ISettingsState = {
 	themeMode: 'auto',
 	language: null,
+	notificationsEnabled: false,
 };
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -33,18 +37,24 @@ export const useSettingsStore = create<ISettingsState & ISettingsActions>()(
 			...initialSettingsState,
 			setThemeMode: (mode) => set({ themeMode: mode }),
 			setLanguage: (language) => set({ language }),
+			setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
 		}),
 		{
 			name: 'settings',
 			version: 1,
 			storage: createJSONStorage(() => safeStorage),
-			partialize: (state) => ({ themeMode: state.themeMode, language: state.language }),
+			partialize: (state) => ({
+				themeMode: state.themeMode,
+				language: state.language,
+				notificationsEnabled: state.notificationsEnabled,
+			}),
 			merge: (persisted, current) => {
 				const saved = persisted as Partial<ISettingsState> | undefined;
 				return {
 					...current,
 					themeMode: isThemeMode(saved?.themeMode) ? saved.themeMode : current.themeMode,
 					language: isAppLanguage(saved?.language) ? saved.language : null,
+					notificationsEnabled: saved?.notificationsEnabled === true,
 				};
 			},
 		}

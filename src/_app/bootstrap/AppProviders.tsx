@@ -18,6 +18,7 @@ import { initPaymentStorage } from '@/entities/payment';
 import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
+import { startPaymentNotifications } from '@/features/payment-notifications';
 import { startReceiptPhotosCleanup } from '@/features/receipt-photos';
 import { startVoiceNotesCleanup } from '@/features/voice-notes';
 import { i18n } from '@/shared/i18n';
@@ -76,6 +77,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 			startReceiptPhotosCleanup();
 		}
 	}, [paymentsReady]);
+
+	useEffect(() => {
+		// Слежение стартует после чтения платежей, флага и языка: иначе пустой стор отменил бы набор, а тексты вышли бы на старом языке.
+		if (paymentsReady && settingsReady && languageReady) startPaymentNotifications();
+	}, [paymentsReady, settingsReady, languageReady]);
 
 	useEffect(() => {
 		if (ready) {

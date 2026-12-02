@@ -78,6 +78,38 @@ describe('settings store', () => {
 		expect(useSettingsStore.getState().themeMode).toBe('dark');
 	});
 
+	it('уведомления по умолчанию выключены', () => {
+		expect(useSettingsStore.getState().notificationsEnabled).toBe(false);
+	});
+
+	it('включение уведомлений сохраняется и читается', async () => {
+		useSettingsStore.getState().setNotificationsEnabled(true);
+		await useSettingsStore.persist.rehydrate();
+
+		expect(useSettingsStore.getState().notificationsEnabled).toBe(true);
+		expect(JSON.parse((await AsyncStorage.getItem('settings')) ?? '{}').state.notificationsEnabled).toBe(true);
+	});
+
+	it('не логическое значение флага и старая запись без поля читаются как выключено', async () => {
+		await AsyncStorage.setItem('settings', JSON.stringify({ state: { notificationsEnabled: 'yes' }, version: 1 }));
+		await useSettingsStore.persist.rehydrate();
+		expect(useSettingsStore.getState().notificationsEnabled).toBe(false);
+
+		useSettingsStore.setState({ notificationsEnabled: true });
+		await AsyncStorage.setItem('settings', JSON.stringify({ state: { themeMode: 'dark' }, version: 1 }));
+		await useSettingsStore.persist.rehydrate();
+		expect(useSettingsStore.getState().notificationsEnabled).toBe(false);
+	});
+
+	it('смена флага уведомлений не меняет тему и язык', () => {
+		useSettingsStore.getState().setThemeMode('dark');
+		useSettingsStore.getState().setLanguage('en');
+		useSettingsStore.getState().setNotificationsEnabled(true);
+
+		expect(useSettingsStore.getState().themeMode).toBe('dark');
+		expect(useSettingsStore.getState().language).toBe('en');
+	});
+
 	it('при ошибке чтения остаётся «Авто» и гидрация завершается', async () => {
 		jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'));
 
