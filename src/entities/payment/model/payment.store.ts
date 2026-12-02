@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { shiftDueByPeriod, toDayString } from '../lib/payment-dates.utils';
 import { createDemoPayments } from '../lib/payment-demo.utils';
+import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
 import type { IPaymentHistoryEntry, Payment, PaymentValues } from './payment.types';
 
 interface IPaymentState {
@@ -18,6 +19,8 @@ interface IPaymentActions {
 	updatePayment: (id: string, values: PaymentValues) => void;
 	/** Заменяет все платежи демо-набором со сроками от сегодняшнего дня. */
 	loadDemoPayments: () => void;
+	/** Заменяет платежи, архив и историю целиком, например данными облачной копии. */
+	restoreSnapshot: (snapshot: IPaymentSnapshot) => void;
 	/** Отмечает оплату и возвращает id записи истории или `null`, если платежа нет. */
 	markPaid: (id: string, today: Date) => string | null;
 	/** Отменяет оплату: возвращает прежний срок и убирает запись; неизвестная запись игнорируется. */
@@ -52,6 +55,7 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 			payments: state.payments.map((payment) => (payment.id === id ? { id, ...values } : payment)),
 		})),
 	loadDemoPayments: () => set({ payments: createDemoPayments(new Date()), history: [], archived: [] }),
+	restoreSnapshot: ({ payments, archived, history }) => set({ payments, archived, history }),
 	markPaid: (id, today) => {
 		const payment = get().payments.find((item) => item.id === id);
 		if (!payment) return null;

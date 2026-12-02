@@ -209,4 +209,43 @@ describe('payment store', () => {
 			expect(find(id)).toBeDefined();
 		});
 	});
+
+	describe('замена данных', () => {
+		const restored = {
+			payments: [{ id: 'p1', ...values, due: '2026-12-22' }],
+			archived: [{ id: 'p2', ...values, repeat: 'once' as const }],
+			history: [
+				{
+					id: 'h1',
+					paymentId: 'p1',
+					paidOn: '2026-11-22',
+					amount: 100,
+					currency: 'RUB' as const,
+					previousDue: '2026-11-22',
+				},
+			],
+		};
+
+		it('убирает прежние платежи, архив и историю', () => {
+			const oldId = usePaymentStore.getState().addPayment(values);
+			usePaymentStore.getState().markPaid(oldId, new Date(2026, 10, 24));
+
+			usePaymentStore.getState().restoreSnapshot(restored);
+			const state = usePaymentStore.getState();
+
+			expect(state.payments).toEqual(restored.payments);
+			expect(state.archived).toEqual(restored.archived);
+			expect(state.history).toEqual(restored.history);
+		});
+
+		it('возвращает прежний срок при отмене оплаты из восстановленной истории', () => {
+			usePaymentStore.getState().restoreSnapshot(restored);
+
+			usePaymentStore.getState().undoPaid('h1');
+			const state = usePaymentStore.getState();
+
+			expect(state.payments[0]?.due).toBe('2026-11-22');
+			expect(state.history).toEqual([]);
+		});
+	});
 });

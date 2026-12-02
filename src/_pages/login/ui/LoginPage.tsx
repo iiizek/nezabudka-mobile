@@ -1,5 +1,32 @@
-import { StubScreen } from '@/shared/ui/stub-screen';
+import { View } from 'react-native';
 
+import { useCloudStore } from '@/features/cloud-backup';
+import { AppText } from '@/shared/ui/app-text';
+import { Island } from '@/shared/ui/island';
+import { createStyles } from '@/shared/ui/theme';
+
+import { LoginForm } from './LoginForm';
+
+/** Экран «Облако»: форма входа и регистрации или пояснение, что облако не настроено. */
 export function LoginPage() {
-	return <StubScreen description='Вход и регистрация в Firebase. Появится на шаге 11.' />;
+	const styles = useStyles();
+	const unconfigured = useCloudStore((s) => s.status === 'unconfigured');
+
+	if (!unconfigured) return <LoginForm />;
+
+	return (
+		<View style={styles.root}>
+			<Island>
+				<AppText color='ink2'>Облако не настроено</AppText>
+			</Island>
+		</View>
+	);
 }
+
+const useStyles = createStyles((t) => ({
+	root: {
+		flex: 1,
+		padding: t.space.xs,
+		backgroundColor: t.colors.canvas,
+	},
+}));

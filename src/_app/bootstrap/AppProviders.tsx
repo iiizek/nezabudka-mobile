@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { initPaymentStorage } from '@/entities/payment';
 import { resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
+import { startCloudSession } from '@/features/cloud-backup';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -43,6 +44,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		void initPaymentStorage().then(() => setPaymentsReady(true));
+	}, []);
+
+	useEffect(() => {
+		startCloudSession();
 	}, []);
 
 	useEffect(() => {
