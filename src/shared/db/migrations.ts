@@ -23,6 +23,12 @@ export const migrations: readonly string[] = [
 		currency TEXT NOT NULL,
 		previous_due TEXT NOT NULL
 	);`,
+	`CREATE TABLE cbr_rates (
+		code TEXT PRIMARY KEY NOT NULL,
+		value REAL NOT NULL,
+		previous REAL NOT NULL,
+		rate_date TEXT NOT NULL
+	);`,
 ];
 
 /** Применяет недостающие миграции по порядку, каждую вместе с обновлением `user_version`. */

@@ -7,11 +7,12 @@ description: Локальная база Незабудки на expo-sqlite —
 
 ## Где что лежит
 
-- `src/shared/db/database.ts`: `openDatabase()` открывает `nezabudka.db` и применяет миграции. Другие места базу не открывают.
+- `src/shared/db/database.ts`: `openDatabase()` открывает `nezabudka.db` и применяет миграции один раз, повторные вызовы получают то же подключение, а после ошибки открытие пробуется снова. Другие места базу не открывают.
 - `src/shared/db/migrations.ts`: массив `migrations`, индекс плюс один равен версии схемы (`PRAGMA user_version`). Каждая миграция применяется в транзакции вместе с обновлением версии.
 - `src/entities/payment/api/payment.repository.ts`: `loadPaymentSnapshot` и `savePaymentSnapshot`, принимают базу параметром.
 - `src/entities/payment/lib/payment.rows.utils.ts`: чистое сопоставление строк и платежей.
 - `src/entities/payment/model/payment.persistence.ts`: `initPaymentStorage()` и очередь записи.
+- `src/_pages/totals/api/rates.repository.ts`: `loadRates` и `saveRates` для таблицы `cbr_rates` (последний курс USD и EUR, по строке на валюту, запись заменяет обе строки в транзакции). Курсы не входят в снимок платежей.
 
 ## Новая миграция
 

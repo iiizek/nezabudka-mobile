@@ -99,7 +99,17 @@ const border = { ring: 2, card: 1.5 };
 /** Длительности анимаций в миллисекундах. */
 const duration = { fast: 150, base: 300, slow: 700 };
 
-const size = { touch: 44, field: 48, button: 50, icon: 24, iconSmall: 16, iconStroke: 1.75, header: 56, tab: 56 };
+const size = {
+	chartBar: 112,
+	touch: 44,
+	field: 48,
+	button: 50,
+	icon: 24,
+	iconSmall: 16,
+	iconStroke: 1.75,
+	header: 56,
+	tab: 56,
+};
 
 /** Семейства шрифтов по начертаниям: Android не выбирает начертание подключённого шрифта по `fontWeight`. */
 export const fontFamily = {
