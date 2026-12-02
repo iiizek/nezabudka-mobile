@@ -38,7 +38,15 @@
 				{
 					"calendarPermission": "Незабудка добавляет сроки платежей в ваш календарь"
 				}
-			]
+			],
+			[
+				"expo-audio",
+				{
+					"microphonePermission": "Незабудка записывает голосовые заметки к платежам",
+					"enableBackgroundPlayback": false
+				}
+			],
+			"expo-asset"
 		],
 		"experiments": {
 			"typedRoutes": true,

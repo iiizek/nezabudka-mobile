@@ -18,6 +18,7 @@ import { initPaymentStorage } from '@/entities/payment';
 import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
+import { startVoiceNotesCleanup } from '@/features/voice-notes';
 import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
@@ -66,6 +67,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		startCalendarSync();
 	}, []);
+
+	useEffect(() => {
+		// Очистка стартует после чтения базы: пока платежи не загружены, заметки выглядели бы осиротевшими.
+		if (paymentsReady) startVoiceNotesCleanup();
+	}, [paymentsReady]);
 
 	useEffect(() => {
 		if (ready) {

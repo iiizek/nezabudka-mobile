@@ -14,6 +14,7 @@ import { createStyles } from '@/shared/ui/theme';
 
 import { usePaymentForm } from '../lib/hooks/usePaymentForm.hook';
 import { LabeledSegments } from './LabeledSegments';
+import { VoiceNoteSection } from './VoiceNoteSection';
 
 interface IPaymentFormProps {
 	payment: Payment | undefined;
@@ -146,6 +147,11 @@ export function PaymentForm({ payment }: IPaymentFormProps) {
 						)}
 					/>
 				</Island>
+				{payment && (
+					<Island>
+						<VoiceNoteSection paymentId={payment.id} />
+					</Island>
+				)}
 				{payment && (
 					// Временная ссылка, её заменит блок вложений на шаге 16
 					<Link href='/receipt-photo' asChild>
