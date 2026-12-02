@@ -5,6 +5,7 @@ export { formatPaymentStatus, getPaymentStatus } from './lib/payment-status.util
 export type { IPaymentStatus, PaymentStatusKind } from './lib/payment-status.utils';
 export { getMonthTotals, getOverdueTotals, sumByCurrency } from './lib/payment-totals.utils';
 export type { ICurrencyTotal, IMonthTotals } from './lib/payment-totals.utils';
+export { initPaymentStorage } from './model/payment.persistence';
 export { initialPaymentState, usePaymentStore } from './model/payment.store';
 export type {
 	Currency,

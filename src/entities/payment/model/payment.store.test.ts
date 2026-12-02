@@ -19,6 +19,10 @@ beforeEach(() => {
 });
 
 describe('payment store', () => {
+	it('начинает с пустого состояния без демо-данных', () => {
+		expect(initialPaymentState).toEqual({ payments: [], history: [], archived: [] });
+	});
+
 	it('добавляет один платёж и возвращает его id', () => {
 		const before = usePaymentStore.getState().payments.length;
 		const id = usePaymentStore.getState().addPayment(values);

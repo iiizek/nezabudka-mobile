@@ -26,9 +26,9 @@ interface IPaymentActions {
 	deletePayment: (id: string) => void;
 }
 
-/** Начальное состояние стора; демо-данные временные, пока нет базы (шаг 9). */
+/** Пустое начальное состояние стора; сохранённые данные подставляет `initPaymentStorage`. */
 export const initialPaymentState: IPaymentState = {
-	payments: createDemoPayments(new Date()),
+	payments: [],
 	history: [],
 	archived: [],
 };

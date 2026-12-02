@@ -9,10 +9,11 @@ import { useFonts } from 'expo-font';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { initPaymentStorage } from '@/entities/payment';
 import { resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
@@ -30,14 +31,19 @@ const fonts = {
 
 const styles = StyleSheet.create({ root: { flex: 1 } });
 
-/** Подключает тему и шрифты; пока шрифты и настройки не загружены, приложение остаётся на сплэш-экране. */
+/** Подключает тему и шрифты; пока шрифты, настройки и платежи не загружены, приложение остаётся на сплэш-экране. */
 export function AppProviders({ children }: { children: ReactNode }) {
 	const [fontsLoaded, fontsError] = useFonts(fonts);
 	const settingsReady = useSettingsHydrated();
+	const [paymentsReady, setPaymentsReady] = useState(false);
 	const themeMode = useSettingsStore((s) => s.themeMode);
 	const systemScheme = useColorScheme();
 	// При ошибке загрузки шрифтов открываемся с системным, а не держим сплэш бесконечно.
-	const ready = (fontsLoaded || fontsError != null) && settingsReady;
+	const ready = (fontsLoaded || fontsError != null) && settingsReady && paymentsReady;
+
+	useEffect(() => {
+		void initPaymentStorage().then(() => setPaymentsReady(true));
+	}, []);
 
 	useEffect(() => {
 		if (ready) {
