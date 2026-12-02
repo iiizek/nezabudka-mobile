@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
@@ -11,6 +12,7 @@ interface IPaymentUndoSnackProps {
 /** Плашка внизу экрана после оплаты: сообщение и кнопка «Отменить». */
 export function PaymentUndoSnack({ message, onUndo }: IPaymentUndoSnackProps) {
 	const styles = useStyles();
+	const { t } = useTranslation();
 
 	return (
 		<View style={styles.snack} role='status' accessibilityLiveRegion='polite'>
@@ -19,12 +21,12 @@ export function PaymentUndoSnack({ message, onUndo }: IPaymentUndoSnackProps) {
 			</AppText>
 			<Pressable
 				accessibilityRole='button'
-				accessibilityLabel='Отменить оплату'
+				accessibilityLabel={t('payments.undoA11y')}
 				onPress={onUndo}
 				style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
 			>
 				<AppText variant='button' color='primary'>
-					Отменить
+					{t('payments.undo')}
 				</AppText>
 			</Pressable>
 		</View>

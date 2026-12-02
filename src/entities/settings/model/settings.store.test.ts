@@ -38,6 +38,46 @@ describe('settings store', () => {
 		expect(useSettingsStore.getState().themeMode).toBe('auto');
 	});
 
+	it('по умолчанию язык не выбран', () => {
+		expect(useSettingsStore.getState().language).toBeNull();
+	});
+
+	it('setLanguage меняет язык и сохраняет его', async () => {
+		useSettingsStore.getState().setLanguage('en');
+		await useSettingsStore.persist.rehydrate();
+
+		expect(useSettingsStore.getState().language).toBe('en');
+		expect(JSON.parse((await AsyncStorage.getItem('settings')) ?? '{}').state.language).toBe('en');
+	});
+
+	it('неизвестный сохранённый язык читается как «не выбран»', async () => {
+		await AsyncStorage.setItem(
+			'settings',
+			JSON.stringify({ state: { themeMode: 'dark', language: 'de' }, version: 1 })
+		);
+
+		await useSettingsStore.persist.rehydrate();
+
+		expect(useSettingsStore.getState().language).toBeNull();
+		expect(useSettingsStore.getState().themeMode).toBe('dark');
+	});
+
+	it('старые настройки без поля языка читаются с прежней темой', async () => {
+		await AsyncStorage.setItem('settings', JSON.stringify({ state: { themeMode: 'light' }, version: 1 }));
+
+		await useSettingsStore.persist.rehydrate();
+
+		expect(useSettingsStore.getState().language).toBeNull();
+		expect(useSettingsStore.getState().themeMode).toBe('light');
+	});
+
+	it('сохранение языка не меняет тему', () => {
+		useSettingsStore.getState().setThemeMode('dark');
+		useSettingsStore.getState().setLanguage('ru');
+
+		expect(useSettingsStore.getState().themeMode).toBe('dark');
+	});
+
 	it('при ошибке чтения остаётся «Авто» и гидрация завершается', async () => {
 		jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'));
 

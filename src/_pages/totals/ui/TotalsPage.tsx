@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { getMonthTotals, usePaymentStore } from '@/entities/payment';
 
+import { useTranslation } from '@/shared/i18n';
 import { IconButton } from '@/shared/ui/icon-button';
 import { ScreenHeader } from '@/shared/ui/screen-header';
 import { createStyles } from '@/shared/ui/theme';
@@ -16,7 +17,10 @@ import { RatesCard } from './RatesCard';
 
 /** Экран «Итоги»: сумма месяца в рублях по курсу ЦБ, прогноз на 6 месяцев и курсы. */
 export function TotalsPage() {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const payments = usePaymentStore((state) => state.payments);
 	const { result, loading, refresh } = useRates();
 	const today = new Date();
@@ -28,11 +32,11 @@ export function TotalsPage() {
 	return (
 		<View style={styles.root}>
 			<ScreenHeader
-				title='Итоги'
+				title={t('totals.title')}
 				actions={
 					<IconButton
 						icon={IconRefresh}
-						accessibilityLabel='Обновить курсы'
+						accessibilityLabel={t('totals.refresh')}
 						color={loading ? 'ink4' : 'ink'}
 						disabled={loading}
 						aria-busy={loading}

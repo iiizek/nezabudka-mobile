@@ -1,4 +1,5 @@
 import type { IPaymentSnapshot } from '@/entities/payment';
+import { formatDateTime, i18n } from '@/shared/i18n';
 
 import { backupSchema } from '../model/backup.schema';
 
@@ -34,18 +35,8 @@ export function getBackupInfo(savedAt: Date | null, raw: Record<string, unknown>
 	return { savedAt, paymentCount: Array.isArray(raw.payments) ? raw.payments.length : 0 };
 }
 
-const pluralRules = new Intl.PluralRules('ru-RU');
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
-
-/** Склоняет «платёж» по числу: 1 платёж, 2 платежа, 5 платежей. */
-export function formatPaymentCount(count: number): string {
-	const form = pluralRules.select(count);
-	const word = form === 'one' ? 'платёж' : form === 'few' ? 'платежа' : 'платежей';
-	return `${count} ${word}`;
-}
-
-/** Строит строку о копии: дата и время сохранения и число платежей. */
+/** Строит строку о копии на языке интерфейса: дата и время сохранения и число платежей. */
 export function formatBackupInfo(info: IBackupInfo): string {
-	const count = formatPaymentCount(info.paymentCount);
-	return info.savedAt ? `${dateFormat.format(info.savedAt)} · ${count}` : count;
+	const count = i18n.t('payments.count', { count: info.paymentCount });
+	return info.savedAt ? `${formatDateTime(info.savedAt)} · ${count}` : count;
 }

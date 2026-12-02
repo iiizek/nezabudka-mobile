@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
@@ -11,7 +12,10 @@ interface ICurrencyRowProps {
 
 /** Строка валюты в итоге месяца: код, сумма и пересчёт в рубли. */
 export function CurrencyRow({ row }: ICurrencyRowProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	useTranslation();
 	const amount = formatCurrencyAmount(row.amount, row.currency, row.hasPayments);
 
 	return (

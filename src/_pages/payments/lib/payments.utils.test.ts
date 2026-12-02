@@ -1,14 +1,9 @@
 import type { Currency, Payment } from '@/entities/payment';
 
 import { shiftDueByPeriod } from '@/entities/payment';
+import { formatMoney, i18n } from '@/shared/i18n';
 
-import {
-	countByFilter,
-	filterPayments,
-	formatPaidMessage,
-	formatPaymentCount,
-	groupPaymentsByMonth,
-} from './payments.utils';
+import { countByFilter, filterPayments, formatPaidMessage, groupPaymentsByMonth } from './payments.utils';
 
 const today = new Date(2026, 10, 24, 10, 0);
 
@@ -25,16 +20,45 @@ function payment(due: string, amount = 100, currency: Currency = 'RUB'): Payment
 	};
 }
 
-describe('formatPaymentCount', () => {
+describe('количество платежей', () => {
+	afterEach(async () => {
+		await i18n.changeLanguage('ru');
+	});
+
 	it.each([
-		[1, '1 платёж'],
-		[2, '2 платежа'],
-		[5, '5 платежей'],
-		[11, '11 платежей'],
-		[21, '21 платёж'],
-		[0, '0 платежей'],
+		[1, '1 платёж'],
+		[2, '2 платежа'],
+		[5, '5 платежей'],
+		[11, '11 платежей'],
+		[21, '21 платёж'],
+		[0, '0 платежей'],
 	])('подписывает %d как %s', (count, expected) => {
-		expect(formatPaymentCount(count)).toBe(expected);
+		expect(i18n.t('payments.count', { count })).toBe(expected);
+	});
+
+	it.each([
+		[1, '1 payment'],
+		[2, '2 payments'],
+		[5, '5 payments'],
+	])('по-английски подписывает %d как %s', async (count, expected) => {
+		await i18n.changeLanguage('en');
+
+		expect(i18n.t('payments.count', { count })).toBe(expected);
+	});
+});
+
+describe('секции по месяцам на английском', () => {
+	afterEach(async () => {
+		await i18n.changeLanguage('ru');
+	});
+
+	it('называет секции английскими месяцами и пишет суммы по-английски', async () => {
+		await i18n.changeLanguage('en');
+
+		const sections = groupPaymentsByMonth([payment('2026-12-02', 1200), payment('2027-01-05')], today);
+
+		expect(sections.map((section) => section.title)).toEqual(['December', 'January 2027']);
+		expect(sections[0].sum).toBe('₽1,200.00');
 	});
 });
 
@@ -130,7 +154,7 @@ describe('после оплаты', () => {
 		expect(after).toHaveLength(1);
 		expect(after[0].title).toBe('Декабрь');
 		expect(after[0].data.map((item) => item.id)).toEqual(['other', 'rent']);
-		expect(after[0].sum).toBe(new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(150));
+		expect(after[0].sum).toBe(formatMoney(150, 'RUB'));
 	});
 
 	it('убирает платёж из фильтра «Просрочено»', () => {
@@ -142,6 +166,17 @@ describe('после оплаты', () => {
 		expect(formatPaidMessage('Аренда офиса', 'month', '2026-12-22')).toBe(
 			'Аренда офиса оплачена. Следующий платёж 22 декабря'
 		);
+	});
+
+	it('пишет текст плашки по-английски', async () => {
+		await i18n.changeLanguage('en');
+
+		expect(formatPaidMessage('Rent & Co.', 'month', '2026-12-22')).toBe(
+			'Rent & Co. paid. Next payment on December 22'
+		);
+		expect(formatPaidMessage('Insurance', 'once', '2026-12-01')).toBe('Insurance paid and archived');
+
+		await i18n.changeLanguage('ru');
 	});
 
 	it('пишет текст плашки для разового платежа', () => {

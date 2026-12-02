@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icons';
@@ -16,15 +17,16 @@ import { createStyles, useTheme } from '@/shared/ui/theme';
 
 import { useLoginForm, type AuthMode } from '../lib/hooks/useLoginForm.hook';
 
-const modeOptions: ISegmentOption<AuthMode>[] = [
-	{ value: 'signIn', label: 'Вход' },
-	{ value: 'signUp', label: 'Регистрация' },
-];
-
 /** Форма входа и регистрации: переключатель режима, поля, ошибка сервера и кнопка отправки. */
 export function LoginForm() {
 	const theme = useTheme();
 	const styles = useStyles();
+	const { t } = useTranslation();
+	const modeOptions: ISegmentOption<AuthMode>[] = [
+		{ value: 'signIn', label: t('login.signIn') },
+		{ value: 'signUp', label: t('login.signUp') },
+	];
+	const errorText = (message: string | undefined) => (message ? t(message) : undefined);
 	const [passwordVisible, setPasswordVisible] = useState(false);
 	const { control, setFocus, mode, setMode, pending, serverError, submit } = useLoginForm();
 
@@ -32,17 +34,17 @@ export function LoginForm() {
 		<KeyboardAvoidingView behavior='padding' style={styles.root}>
 			<ScrollView keyboardShouldPersistTaps='handled' contentContainerStyle={styles.content}>
 				<Island style={styles.island}>
-					<SegmentedControl label='Режим' options={modeOptions} value={mode} onChange={setMode} />
+					<SegmentedControl label={t('login.mode')} options={modeOptions} value={mode} onChange={setMode} />
 					<Controller
 						control={control}
 						name='email'
 						render={({ field, fieldState }) => (
 							<TextField
-								label='Email'
+								label={t('login.email')}
 								value={field.value}
 								onChangeText={field.onChange}
 								onBlur={field.onBlur}
-								error={fieldState.error?.message}
+								error={errorText(fieldState.error?.message)}
 								keyboardType='email-address'
 								autoCapitalize='none'
 								autoCorrect={false}
@@ -59,11 +61,11 @@ export function LoginForm() {
 						render={({ field, fieldState }) => (
 							<TextField
 								ref={field.ref}
-								label='Пароль'
+								label={t('login.password')}
 								value={field.value}
 								onChangeText={field.onChange}
 								onBlur={field.onBlur}
-								error={fieldState.error?.message}
+								error={errorText(fieldState.error?.message)}
 								secureTextEntry={!passwordVisible}
 								autoCapitalize='none'
 								autoCorrect={false}
@@ -73,7 +75,9 @@ export function LoginForm() {
 								accessory={
 									<IconButton
 										icon={passwordVisible ? IconEyeOff : IconEye}
-										accessibilityLabel={passwordVisible ? 'Скрыть пароль' : 'Показать пароль'}
+										accessibilityLabel={
+											passwordVisible ? t('login.hidePassword') : t('login.showPassword')
+										}
 										onPress={() => setPasswordVisible((visible) => !visible)}
 									/>
 								}
@@ -89,12 +93,12 @@ export function LoginForm() {
 						</View>
 					)}
 					<Button
-						label={mode === 'signIn' ? 'Войти' : 'Создать аккаунт'}
+						label={mode === 'signIn' ? t('login.submitSignIn') : t('login.submitSignUp')}
 						loading={pending}
 						onPress={submit}
 					/>
 					<AppText variant='caption' color='ink3' style={styles.hint}>
-						В облако уходят только платежи и история. Фото и аудио остаются на телефоне.
+						{t('login.hint')}
 					</AppText>
 				</Island>
 			</ScrollView>

@@ -11,17 +11,17 @@ function errors(values: { email: string; password: string }) {
 describe('loginFormSchema', () => {
 	it('требует email и пароль при пустых значениях', () => {
 		expect(errors({ email: '', password: '' })).toEqual({
-			email: 'Введите email',
-			password: 'Введите пароль',
+			email: 'errors.emailRequired',
+			password: 'errors.passwordRequired',
 		});
 	});
 
 	it('отклоняет email, не похожий на адрес', () => {
-		expect(errors({ email: 'ivan', password: 'secret1' })).toEqual({ email: 'Введите корректный email' });
+		expect(errors({ email: 'ivan', password: 'secret1' })).toEqual({ email: 'errors.emailInvalid' });
 	});
 
 	it('отклоняет email из одних пробелов', () => {
-		expect(errors({ email: '   ', password: 'secret1' })).toEqual({ email: 'Введите email' });
+		expect(errors({ email: '   ', password: 'secret1' })).toEqual({ email: 'errors.emailRequired' });
 	});
 
 	it('убирает пробелы по краям email', () => {
@@ -31,7 +31,7 @@ describe('loginFormSchema', () => {
 	});
 
 	it('отклоняет пароль из 5 символов и принимает из 6', () => {
-		expect(errors({ email: 'a@b.ru', password: '12345' })).toEqual({ password: 'Пароль не короче 6 символов' });
+		expect(errors({ email: 'a@b.ru', password: '12345' })).toEqual({ password: 'errors.passwordShort' });
 		expect(errors({ email: 'a@b.ru', password: '123456' })).toEqual({});
 	});
 

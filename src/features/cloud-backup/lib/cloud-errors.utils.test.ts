@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n';
+
 import { describeCloudError, isOfflineError } from './cloud-errors.utils';
 
 const err = (code: string) => ({ code });
@@ -36,5 +38,20 @@ describe('describeCloudError для копии', () => {
 		expect(describeCloudError(err('permission-denied'), 'backup')).toBe(generic);
 		expect(describeCloudError(undefined, 'backup')).toBe(generic);
 		expect(isOfflineError(err('permission-denied'))).toBe(false);
+	});
+});
+
+describe('describeCloudError на английском', () => {
+	afterEach(async () => {
+		await i18n.changeLanguage('ru');
+	});
+
+	it('даёт сообщения на языке интерфейса', async () => {
+		await i18n.changeLanguage('en');
+
+		expect(describeCloudError(err('auth/invalid-credential'), 'auth')).toBe('Wrong email or password');
+		expect(describeCloudError(err('cloud/timeout'), 'backup')).toBe(
+			'No connection to the cloud. Check your internet and try again'
+		);
 	});
 });

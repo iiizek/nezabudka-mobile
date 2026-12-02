@@ -7,6 +7,7 @@ import ReanimatedSwipeable, {
 	type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Icon } from '@/shared/ui/icons';
 import { createStyles, useTheme } from '@/shared/ui/theme';
@@ -23,6 +24,7 @@ interface IPaymentSwipeRowProps {
 export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSwipeRowProps) {
 	const styles = useStyles();
 	const theme = useTheme();
+	const { t } = useTranslation();
 	const ref = useRef<SwipeableMethods>(null);
 
 	const handleOpen = (direction: SwipeDirection) => {
@@ -46,7 +48,7 @@ export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSw
 				<View style={[styles.action, styles.pay]}>
 					<Icon icon={IconCheck} color={theme.colors.onPaid} />
 					<AppText variant='label' color='onPaid'>
-						Оплачено
+						{t('payments.paid')}
 					</AppText>
 				</View>
 			)}
@@ -54,7 +56,7 @@ export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSw
 				<View style={[styles.action, styles.remove]}>
 					<Icon icon={IconTrash} color={theme.colors.onOverdue} />
 					<AppText variant='label' color='onOverdue'>
-						Удалить
+						{t('common.delete')}
 					</AppText>
 				</View>
 			)}

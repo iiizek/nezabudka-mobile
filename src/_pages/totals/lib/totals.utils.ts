@@ -9,6 +9,7 @@ import {
 } from '@/entities/payment';
 
 import type { ICbrRates } from '@/shared/api/rates.api';
+import { formatDayMonth, formatMoney, formatMonthName, formatNumber, i18n } from '@/shared/i18n';
 
 export const FORECAST_MONTHS = 6;
 
@@ -103,54 +104,51 @@ export function buildForecast(payments: Payment[], today: Date, rates: ICbrRates
 	return months;
 }
 
-const integer = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const decimal = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const thousands = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 /** Форматирует рубли целым числом без знака валюты: «88 285». */
 export function formatRubInteger(rub: number): string {
-	return integer.format(rub);
+	return formatNumber(rub, 0);
 }
 
 /** Форматирует рубли тысячами с одним знаком после запятой: «12,3». */
 export function formatThousands(rub: number): string {
-	return thousands.format(rub / 1000);
+	return formatNumber(rub / 1000, 1);
 }
 
 /** Форматирует курс с двумя знаками и знаком рубля: «81,20 ₽». */
 export function formatRate(value: number): string {
-	return `${decimal.format(value)} ₽`;
+	return formatMoney(value, 'RUB');
 }
 
 /** Форматирует сумму в валюте; без платежей показывает ноль без копеек. */
 export function formatCurrencyAmount(amount: number, currency: Currency, hasPayments: boolean): string {
-	const digits = hasPayments ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 };
-	return new Intl.NumberFormat('ru-RU', { style: 'currency', currency, ...digits }).format(amount);
+	return formatMoney(amount, currency, !hasPayments);
 }
 
 /** Подписывает пересчёт строки валюты: «≈ 2 385 ₽ · 95,80», «в этом месяце нет» или пусто для рубля. */
 export function formatConversion(row: ICurrencyRow): string {
-	if (!row.hasPayments) return 'в этом месяце нет';
+	if (!row.hasPayments) return i18n.t('totals.noPaymentsThisMonth');
 	if (row.currency === 'RUB' || row.rub === null || row.rate === null) return '';
-	return `≈ ${formatRubInteger(row.rub)} ₽ · ${decimal.format(row.rate)}`;
+	return `≈ ${formatRubInteger(row.rub)} ₽ · ${formatNumber(row.rate, 2)}`;
 }
 
 /** Подписывает изменение курса: «↑ 0,35 за день», «↓ 0,12 за день» или «без изменений». */
 export function formatRateDelta(value: number, previous: number): string {
 	const cents = Math.round(value * 100) - Math.round(previous * 100);
-	if (cents === 0) return 'без изменений';
-	const sign = cents > 0 ? '↑' : '↓';
-	return `${sign} ${decimal.format(Math.abs(cents) / 100)} за день`;
+	if (cents === 0) return i18n.t('totals.rateDeltaSame');
+	return i18n.t('totals.rateDeltaPerDay', {
+		sign: cents > 0 ? '↑' : '↓',
+		value: formatNumber(Math.abs(cents) / 100, 2),
+	});
 }
 
-/** Форматирует день `ГГГГ-ММ-ДД` как «20 ноября». */
+/** Форматирует день `ГГГГ-ММ-ДД` как «20 ноября» или «November 20». */
 export function formatRateDate(day: string): string {
-	return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(parseDay(day));
+	return formatDayMonth(parseDay(day));
 }
 
 /** Сокращённое название месяца с заглавной буквы и без точки: «Дек». */
 export function formatMonthShort(month: Date): string {
-	const text = new Intl.DateTimeFormat('ru-RU', { month: 'short' }).format(month).replace('.', '');
+	const text = formatMonthName(month, 'short').replace('.', '');
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -158,5 +156,5 @@ export function formatMonthShort(month: Date): string {
 export function formatRateNote(rates: ICbrRates | null, fromCache: boolean): string {
 	if (!rates) return '';
 	const date = formatRateDate(rates.date);
-	return fromCache ? `По сохранённому курсу ЦБ от ${date}` : `По курсу ЦБ на ${date}`;
+	return i18n.t(fromCache ? 'totals.rateNoteCached' : 'totals.rateNoteFresh', { date });
 }

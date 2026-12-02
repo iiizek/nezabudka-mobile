@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
 import { createStyles } from '@/shared/ui/theme';
@@ -18,18 +19,21 @@ interface IMonthTotalsCardProps {
 
 /** Остров «К оплате в этом месяце, всё в рублях»: итог в рублях и строки по валютам. */
 export function MonthTotalsCard({ summary, rateNote, ready }: IMonthTotalsCardProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const { totalRub, rows } = summary;
 	const total = totalRub === null ? '' : formatRubInteger(Math.round(totalRub));
 
 	return (
-		<Island style={styles.island} aria-label='Итог месяца'>
+		<Island style={styles.island} aria-label={t('totals.monthSummaryA11y')}>
 			<AppText variant='label' color='ink2'>
-				К оплате в этом месяце, всё в рублях
+				{t('totals.monthTitle')}
 			</AppText>
 			{totalRub !== null ? (
 				<View style={styles.total}>
-					<AppText variant='heroAmount' aria-label={`Примерно ${total} рублей`}>
+					<AppText variant='heroAmount' aria-label={t('totals.approx', { total })}>
 						≈ {total}
 						<AppText variant='heroAmount' color='ink3'>
 							{' ₽'}

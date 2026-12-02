@@ -1,4 +1,4 @@
-export { formatBackupInfo, formatPaymentCount } from './lib/backup.utils';
+export { formatBackupInfo } from './lib/backup.utils';
 export type { IBackupInfo } from './lib/backup.utils';
 export { describeCloudError } from './lib/cloud-errors.utils';
 export { restoreBackup, saveBackup, signIn, signOut, signUp } from './model/cloud.actions';

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
@@ -18,6 +19,7 @@ interface IForecastBarProps {
 export function ForecastBar({ valueLabel, monthLabel, ratio, current }: IForecastBarProps) {
 	const styles = useStyles();
 	const theme = useTheme();
+	const { t } = useTranslation();
 	const reducedMotion = useReducedMotion();
 	const target = ratio * theme.size.chartBar;
 	const height = useSharedValue(0);
@@ -31,7 +33,11 @@ export function ForecastBar({ valueLabel, monthLabel, ratio, current }: IForecas
 	const color = current ? 'ink' : 'ink3';
 
 	return (
-		<View style={styles.column} accessible aria-label={`${monthLabel}: ${valueLabel} тысяч рублей`}>
+		<View
+			style={styles.column}
+			accessible
+			aria-label={t('totals.forecastBarA11y', { month: monthLabel, value: valueLabel })}
+		>
 			<AppText variant={variant} color={color}>
 				{valueLabel}
 			</AppText>

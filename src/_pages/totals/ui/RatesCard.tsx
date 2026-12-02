@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
 import { createStyles } from '@/shared/ui/theme';
@@ -16,14 +17,17 @@ const CODES = ['USD', 'EUR'] as const;
 
 /** Остров «Курсы ЦБ РФ»: курс доллара и евро и изменение за день или дата сохранённого курса. */
 export function RatesCard({ result }: IRatesCardProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const rates = result?.rates ?? null;
 
 	return (
-		<Island style={styles.island} aria-label='Курсы ЦБ'>
+		<Island style={styles.island} aria-label={t('totals.ratesA11y')}>
 			<View style={styles.header}>
 				<AppText variant='label' color='ink2'>
-					Курсы ЦБ РФ
+					{t('totals.ratesTitle')}
 				</AppText>
 				{rates && (
 					<AppText variant='caption' color='ink3'>
@@ -39,14 +43,14 @@ export function RatesCard({ result }: IRatesCardProps) {
 							rate={rates[code]}
 							note={
 								result?.source === 'cache'
-									? `от ${formatRateDate(rates.date)}`
+									? t('totals.ratesCachedNote', { date: formatRateDate(rates.date) })
 									: formatRateDelta(rates[code].value, rates[code].previous)
 							}
 						/>
 					))
 				: result && (
 						<AppText color='ink2' style={styles.empty}>
-							Курсов ЦБ нет
+							{t('totals.noRates')}
 						</AppText>
 					)}
 		</Island>

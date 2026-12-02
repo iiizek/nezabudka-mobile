@@ -12,6 +12,7 @@ import {
 	type Payment,
 } from '@/entities/payment';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { IconButton } from '@/shared/ui/icon-button';
 import { ScreenHeader } from '@/shared/ui/screen-header';
@@ -44,7 +45,10 @@ interface IUndoSnack {
 
 /** Экран «Платежи»: итог месяца, фильтр и платежи по месяцам. */
 export function PaymentsPage() {
+	// Заголовки секций и суммы берутся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const payments = usePaymentStore((state) => state.payments);
 	const [filter, setFilter] = useState<PaymentFilter>('all');
 	const [snack, setSnack] = useState<IUndoSnack | null>(null);
@@ -89,12 +93,12 @@ export function PaymentsPage() {
 
 	const handleRequestDelete = (payment: Payment, close: () => void) => {
 		Alert.alert(
-			`Удалить «${payment.name}»?`,
-			'Платёж и история оплат удалятся с телефона. Отменить это не получится.',
+			t('payments.deleteTitle', { name: payment.name }),
+			t('payments.deleteMessage'),
 			[
-				{ text: 'Отмена', style: 'cancel', onPress: close },
+				{ text: t('common.cancel'), style: 'cancel', onPress: close },
 				{
-					text: 'Удалить',
+					text: t('common.delete'),
 					style: 'destructive',
 					onPress: () => {
 						usePaymentStore.getState().deletePayment(payment.id);
@@ -116,10 +120,10 @@ export function PaymentsPage() {
 
 	const header = (
 		<ScreenHeader
-			title='Платежи'
+			title={t('payments.title')}
 			actions={
 				<Link href={{ pathname: '/payment/[id]', params: { id: 'new' } }} asChild>
-					<IconButton icon={IconPlus} variant='primary' accessibilityLabel='Новый платёж' />
+					<IconButton icon={IconPlus} variant='primary' accessibilityLabel={t('payments.newPayment')} />
 				</Link>
 			}
 		/>
@@ -155,7 +159,7 @@ export function PaymentsPage() {
 				}
 				ListEmptyComponent={
 					<AppText color='ink2' style={styles.noMatches}>
-						В этом фильтре платежей нет
+						{t('payments.noMatches')}
 					</AppText>
 				}
 				renderSectionHeader={({ section }) => <PaymentsSectionHeader title={section.title} sum={section.sum} />}

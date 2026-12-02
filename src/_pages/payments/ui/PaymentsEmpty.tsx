@@ -4,6 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { usePaymentStore } from '@/entities/payment';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
 import { Island } from '@/shared/ui/island';
@@ -19,29 +20,30 @@ const PETALS = [
 
 /** Остров пустого списка: знак-незабудка, подсказка и кнопки «Добавить платёж» и «Заполнить демо-данными». */
 export function PaymentsEmpty() {
+	const { t } = useTranslation();
 	const styles = useStyles();
 	const theme = useTheme();
 	const loadDemoPayments = usePaymentStore((state) => state.loadDemoPayments);
 
 	return (
 		<Island style={styles.root}>
-			<Svg width={72} height={72} viewBox='0 0 24 24' accessibilityLabel='Незабудка'>
+			<Svg width={72} height={72} viewBox='0 0 24 24' accessibilityLabel={t('payments.empty.logo')}>
 				{PETALS.map((petal) => (
 					<Circle key={petal.cx} cx={petal.cx} cy={petal.cy} r={3.6} fill={theme.colors.primary} />
 				))}
 				<Circle cx={12} cy={12} r={2.3} fill={theme.colors.soon} />
 			</Svg>
 			<View style={styles.texts}>
-				<AppText variant='cardTitle'>Платежей пока нет</AppText>
+				<AppText variant='cardTitle'>{t('payments.empty.title')}</AppText>
 				<AppText color='ink2' style={styles.hint}>
-					Добавьте первый платёж или посмотрите, как всё выглядит, на демо-данных.
+					{t('payments.empty.hint')}
 				</AppText>
 			</View>
 			<View style={styles.actions}>
 				<Link href={{ pathname: '/payment/[id]', params: { id: 'new' } }} asChild>
-					<Button label='Добавить платёж' />
+					<Button label={t('payments.empty.add')} />
 				</Link>
-				<Button label='Заполнить демо-данными' variant='secondary' onPress={loadDemoPayments} />
+				<Button label={t('payments.empty.demo')} variant='secondary' onPress={loadDemoPayments} />
 			</View>
 		</Island>
 	);

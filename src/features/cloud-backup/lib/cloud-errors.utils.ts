@@ -1,12 +1,14 @@
+import { i18n } from '@/shared/i18n';
+
 const authMessages: Record<string, string> = {
-	'auth/invalid-credential': 'Неверный email или пароль',
-	'auth/wrong-password': 'Неверный email или пароль',
-	'auth/user-not-found': 'Неверный email или пароль',
-	'auth/email-already-in-use': 'Такой email уже зарегистрирован',
-	'auth/weak-password': 'Слишком слабый пароль: нужно не меньше 6 символов',
-	'auth/invalid-email': 'Некорректный email',
-	'auth/network-request-failed': 'Нет связи с сервером. Проверьте интернет',
-	'auth/too-many-requests': 'Слишком много попыток. Попробуйте позже',
+	'auth/invalid-credential': 'cloud.errors.badCredentials',
+	'auth/wrong-password': 'cloud.errors.badCredentials',
+	'auth/user-not-found': 'cloud.errors.badCredentials',
+	'auth/email-already-in-use': 'cloud.errors.emailInUse',
+	'auth/weak-password': 'cloud.errors.weakPassword',
+	'auth/invalid-email': 'cloud.errors.invalidEmail',
+	'auth/network-request-failed': 'cloud.errors.serverOffline',
+	'auth/too-many-requests': 'cloud.errors.tooManyRequests',
 };
 
 const offlineCodes = ['cloud/timeout', 'unavailable', 'firestore/unavailable', 'auth/network-request-failed'];
@@ -23,12 +25,10 @@ export function isOfflineError(error: unknown): boolean {
 	return offlineCodes.includes(getCode(error));
 }
 
-/** Превращает ошибку облака в русское сообщение: `auth` для входа и регистрации, `backup` для сохранения и восстановления. */
+/** Превращает ошибку облака в сообщение на языке интерфейса: `auth` для входа и регистрации, `backup` для сохранения и восстановления. */
 export function describeCloudError(error: unknown, context: 'auth' | 'backup'): string {
 	if (context === 'auth') {
-		return authMessages[getCode(error)] ?? 'Не удалось выполнить вход. Попробуйте позже';
+		return i18n.t(authMessages[getCode(error)] ?? 'cloud.errors.authFailed');
 	}
-	return isOfflineError(error)
-		? 'Нет связи с облаком. Проверьте интернет и попробуйте снова'
-		: 'Не удалось выполнить операцию. Попробуйте позже';
+	return i18n.t(isOfflineError(error) ? 'cloud.errors.backupOffline' : 'cloud.errors.backupFailed');
 }

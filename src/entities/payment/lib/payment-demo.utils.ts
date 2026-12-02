@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n';
+
 import type { Payment } from '../model/payment.types';
 import { toDayString } from './payment-dates.utils';
 
@@ -10,17 +12,17 @@ export function createDemoPayments(today: Date): Payment[] {
 	return [
 		{
 			id: 'demo-rent',
-			name: 'Аренда офиса',
+			name: i18n.t('demo.rent'),
 			amount: 85000,
 			currency: 'RUB',
 			due: shiftDays(today, -2),
 			repeat: 'month',
 			remindDays: 3,
-			note: 'Договор № 14, без пени до 25-го',
+			note: i18n.t('demo.rentNote'),
 		},
 		{
 			id: 'demo-server',
-			name: 'Сервер VPS',
+			name: i18n.t('demo.server'),
 			amount: 24.9,
 			currency: 'EUR',
 			due: shiftDays(today, 3),
@@ -30,17 +32,17 @@ export function createDemoPayments(today: Date): Payment[] {
 		},
 		{
 			id: 'demo-net',
-			name: 'Интернет в офисе',
+			name: i18n.t('demo.net'),
 			amount: 900,
 			currency: 'RUB',
 			due: shiftDays(today, 4),
 			repeat: 'month',
 			remindDays: 1,
-			note: 'Лицевой счёт 5521-08',
+			note: i18n.t('demo.netNote'),
 		},
 		{
 			id: 'demo-music',
-			name: 'Музыкальная подписка',
+			name: i18n.t('demo.music'),
 			amount: 299,
 			currency: 'RUB',
 			due: shiftDays(today, 8),
@@ -50,7 +52,7 @@ export function createDemoPayments(today: Date): Payment[] {
 		},
 		{
 			id: 'demo-domain',
-			name: 'Домен nezabudka.app',
+			name: i18n.t('demo.domain'),
 			amount: 15,
 			currency: 'USD',
 			due: shiftDays(today, 9),
@@ -60,13 +62,13 @@ export function createDemoPayments(today: Date): Payment[] {
 		},
 		{
 			id: 'demo-insurance',
-			name: 'Страховка автомобиля',
+			name: i18n.t('demo.insurance'),
 			amount: 18400,
 			currency: 'RUB',
 			due: shiftDays(today, 21),
 			repeat: 'once',
 			remindDays: 7,
-			note: 'ОСАГО, полис до 15.12',
+			note: i18n.t('demo.insuranceNote'),
 		},
 	];
 }

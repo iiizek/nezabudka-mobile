@@ -1,5 +1,8 @@
+import { useTranslation } from '@/shared/i18n';
 import { StubScreen } from '@/shared/ui/stub-screen';
 
 export function ReceiptPhotoPage() {
-	return <StubScreen description='Фото чека на весь экран. Появится на шаге 16.' />;
+	const { t } = useTranslation();
+
+	return <StubScreen description={t('receiptPhoto.stub')} />;
 }

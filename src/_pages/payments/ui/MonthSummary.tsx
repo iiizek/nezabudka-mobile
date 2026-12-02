@@ -4,11 +4,11 @@ import { View } from 'react-native';
 
 import type { ICurrencyTotal, IMonthTotals } from '@/entities/payment';
 
+import { formatMoney, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Icon } from '@/shared/ui/icons';
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
-import { formatPaymentCount } from '../lib/payments.utils';
 import { AnimatedAmount } from './AnimatedAmount';
 
 interface IMonthSummaryProps {
@@ -16,19 +16,16 @@ interface IMonthSummaryProps {
 	overdue: ICurrencyTotal[];
 }
 
-function formatOverdue(overdue: ICurrencyTotal[]) {
-	const sums = overdue.map(({ currency, amount }) =>
-		new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(amount)
-	);
-
-	return `Просрочено ${sums.join(', ')}`;
-}
-
 /** Остров «К оплате в этом месяце»: суммы по валютам, число платежей месяца и просрочка. */
 export function MonthSummary({ totals, overdue }: IMonthSummaryProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
+	const { t } = useTranslation();
 	const styles = useStyles();
 	const theme = useTheme();
-	const overdueText = formatOverdue(overdue);
+	const overdueText = t('payments.summary.overdue', {
+		sums: overdue.map(({ currency, amount }) => formatMoney(amount, currency)).join(', '),
+	});
 
 	return (
 		<LinearGradient
@@ -36,20 +33,20 @@ export function MonthSummary({ totals, overdue }: IMonthSummaryProps) {
 			start={{ x: 0, y: 0 }}
 			end={{ x: 1, y: 1 }}
 			style={styles.island}
-			aria-label='К оплате в этом месяце'
+			aria-label={t('payments.summary.title')}
 		>
 			<View style={styles.header}>
 				<AppText variant='captionBold' color='heroInk'>
-					К оплате в этом месяце
+					{t('payments.summary.title')}
 				</AppText>
 				{totals.count > 0 && (
 					<AppText variant='caption' color='heroInk2'>
-						{formatPaymentCount(totals.count)}
+						{t('payments.count', { count: totals.count })}
 					</AppText>
 				)}
 			</View>
 			{totals.byCurrency.length === 0 ? (
-				<AppText color='heroInk2'>В этом месяце платежей нет</AppText>
+				<AppText color='heroInk2'>{t('payments.summary.none')}</AppText>
 			) : (
 				<View style={styles.amounts}>
 					{totals.byCurrency.map(({ currency, amount }) => (
@@ -66,7 +63,7 @@ export function MonthSummary({ totals, overdue }: IMonthSummaryProps) {
 				</View>
 			) : (
 				<AppText variant='label' color='heroInk2'>
-					Просроченных нет
+					{t('payments.summary.noOverdue')}
 				</AppText>
 			)}
 		</LinearGradient>

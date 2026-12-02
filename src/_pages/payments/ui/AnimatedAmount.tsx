@@ -4,6 +4,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Currency } from '@/entities/payment';
 
+import { formatMoney, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { useTheme } from '@/shared/ui/theme';
 
@@ -14,6 +15,9 @@ interface IAnimatedAmountProps {
 
 /** Показывает сумму в валюте и плавно досчитывает её от прежнего значения до нового. */
 export function AnimatedAmount({ amount, currency }: IAnimatedAmountProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
+	useTranslation();
 	const theme = useTheme();
 	const reducedMotion = useReducedMotion();
 	const progress = useSharedValue(0);
@@ -34,11 +38,9 @@ export function AnimatedAmount({ amount, currency }: IAnimatedAmountProps) {
 		}
 	);
 
-	const format = new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format;
-
 	return (
-		<AppText variant='heroAmount' color='heroInk' aria-label={format(amount)}>
-			{format(reducedMotion ? amount : shown)}
+		<AppText variant='heroAmount' color='heroInk' aria-label={formatMoney(amount, currency)}>
+			{formatMoney(reducedMotion ? amount : shown, currency)}
 		</AppText>
 	);
 }

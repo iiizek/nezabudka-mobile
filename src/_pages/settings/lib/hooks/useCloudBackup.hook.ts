@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { i18n } from '@/shared/i18n';
 import { formatBackupInfo, restoreBackup, saveBackup, signOut } from '@/features/cloud-backup';
 
 export type BackupOperation = 'save' | 'restore';
@@ -11,7 +12,7 @@ function ask(title: string, message: string, confirmLabel: string): Promise<bool
 			title,
 			message,
 			[
-				{ text: 'Отмена', style: 'cancel', onPress: () => resolve(false) },
+				{ text: i18n.t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
 				{ text: confirmLabel, onPress: () => resolve(true) },
 			],
 			{ cancelable: true, onDismiss: () => resolve(false) }
@@ -40,31 +41,33 @@ export function useCloudBackup() {
 	const save = () =>
 		run('save', async () => {
 			const result = await saveBackup(() =>
-				ask('Сохранить пустую копию?', 'На телефоне нет данных, облачная копия станет пустой.', 'Сохранить')
+				ask(i18n.t('cloud.saveEmptyTitle'), i18n.t('cloud.saveEmptyMessage'), i18n.t('cloud.save'))
 			);
-			if (result.kind === 'saved') Alert.alert('Копия сохранена', formatBackupInfo(result.info));
-			else if (result.kind === 'offline' || result.kind === 'error') Alert.alert('Не сохранено', result.message);
+			if (result.kind === 'saved') Alert.alert(i18n.t('cloud.saved'), formatBackupInfo(result.info));
+			else if (result.kind === 'offline' || result.kind === 'error')
+				Alert.alert(i18n.t('cloud.notSaved'), result.message);
 		});
 
 	const restore = () =>
 		run('restore', async () => {
 			const result = await restoreBackup((info) =>
 				ask(
-					'Восстановить из облака?',
-					`Копия: ${formatBackupInfo(info)}. Данные на телефоне будут заменены.`,
-					'Восстановить'
+					i18n.t('cloud.restoreTitle'),
+					i18n.t('cloud.restoreMessage', { info: formatBackupInfo(info) }),
+					i18n.t('cloud.restore')
 				)
 			);
-			if (result.kind === 'restored') Alert.alert('Данные восстановлены', 'Платежи на телефоне заменены копией.');
-			else if (result.kind === 'none') Alert.alert('Нет копии', 'В облаке нет копии');
-			else if (result.kind === 'corrupt') Alert.alert('Не восстановлено', 'Копия повреждена');
+			if (result.kind === 'restored') Alert.alert(i18n.t('cloud.restored'), i18n.t('cloud.restoredMessage'));
+			else if (result.kind === 'none')
+				Alert.alert(i18n.t('cloud.noBackupTitle'), i18n.t('cloud.noBackupMessage'));
+			else if (result.kind === 'corrupt') Alert.alert(i18n.t('cloud.notRestored'), i18n.t('cloud.corrupt'));
 			else if (result.kind === 'offline' || result.kind === 'error')
-				Alert.alert('Не восстановлено', result.message);
+				Alert.alert(i18n.t('cloud.notRestored'), result.message);
 		});
 
 	const logOut = async () => {
 		const result = await signOut();
-		if (!result.ok) Alert.alert('Не удалось выйти', result.message);
+		if (!result.ok) Alert.alert(i18n.t('cloud.logOutFailed'), result.message);
 	};
 
 	return { operation, save, restore, logOut };

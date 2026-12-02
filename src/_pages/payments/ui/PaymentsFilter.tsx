@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/i18n';
 import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
 
 import type { PaymentFilter } from '../lib/payments.utils';
@@ -8,16 +9,21 @@ interface IPaymentsFilterProps {
 	counts: Record<PaymentFilter, number>;
 }
 
-const LABELS: Record<PaymentFilter, string> = { all: 'Все', soon: 'Скоро', overdue: 'Просрочено' };
+const LABEL_KEYS: Record<PaymentFilter, string> = {
+	all: 'payments.filterAll',
+	soon: 'payments.filterSoon',
+	overdue: 'payments.filterOverdue',
+};
 const ORDER: PaymentFilter[] = ['all', 'soon', 'overdue'];
 
 /** Фильтр «Все / Скоро / Просрочено» с числом платежей в подписи каждого варианта. */
 export function PaymentsFilter({ value, onChange, counts }: IPaymentsFilterProps) {
+	const { t } = useTranslation();
 	const options: ISegmentOption<PaymentFilter>[] = ORDER.map((filter) => ({
 		value: filter,
-		label: `${LABELS[filter]} ${counts[filter]}`,
-		accessibilityLabel: `${LABELS[filter]}, платежей: ${counts[filter]}`,
+		label: `${t(LABEL_KEYS[filter])} ${counts[filter]}`,
+		accessibilityLabel: t('payments.filterA11y', { label: t(LABEL_KEYS[filter]), total: counts[filter] }),
 	}));
 
-	return <SegmentedControl label='Фильтр платежей' options={options} value={value} onChange={onChange} />;
+	return <SegmentedControl label={t('payments.filterLabel')} options={options} value={value} onChange={onChange} />;
 }

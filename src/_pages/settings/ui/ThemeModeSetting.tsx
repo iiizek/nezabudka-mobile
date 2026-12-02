@@ -1,35 +1,39 @@
 import { View } from 'react-native';
 
 import { useSettingsStore, type ThemeMode } from '@/entities/settings';
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
 import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
 import { createStyles } from '@/shared/ui/theme';
 
-const options: ISegmentOption<ThemeMode>[] = [
-	{ value: 'auto', label: 'Авто' },
-	{ value: 'light', label: 'Светлая' },
-	{ value: 'dark', label: 'Тёмная' },
-];
+import { LanguageSetting } from './LanguageSetting';
 
-/** Остров «Оформление» с выбором режима темы. */
+/** Остров «Оформление» с выбором режима темы и языка. */
 export function ThemeModeSetting() {
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const themeMode = useSettingsStore((s) => s.themeMode);
+	const options: ISegmentOption<ThemeMode>[] = [
+		{ value: 'auto', label: t('settings.themeAuto') },
+		{ value: 'light', label: t('settings.themeLight') },
+		{ value: 'dark', label: t('settings.themeDark') },
+	];
 
 	return (
-		<Island accessibilityLabel='Оформление'>
+		<Island accessibilityLabel={t('settings.appearance')}>
 			<View style={styles.field}>
 				<AppText variant='label' color='ink2'>
-					Тема
+					{t('settings.theme')}
 				</AppText>
 				<SegmentedControl
-					label='Тема'
+					label={t('settings.theme')}
 					options={options}
 					value={themeMode}
 					onChange={(mode) => useSettingsStore.getState().setThemeMode(mode)}
 				/>
 			</View>
+			<LanguageSetting />
 		</Island>
 	);
 }

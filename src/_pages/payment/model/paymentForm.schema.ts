@@ -4,18 +4,18 @@ import { parseAmount } from '../lib/paymentForm.utils';
 
 const amountSchema = z
 	.string()
-	.refine((value) => value.trim() !== '', 'Введите сумму')
+	.refine((value) => value.trim() !== '', 'errors.amountRequired')
 	.transform((value, ctx) => {
 		const amount = parseAmount(value);
 		if (amount === null || amount <= 0) {
-			ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Сумма должна быть больше нуля' });
+			ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'errors.amountPositive' });
 			return z.NEVER;
 		}
 		return amount;
 	});
 
 export const paymentFormSchema = z.object({
-	name: z.string().trim().min(1, 'Введите название'),
+	name: z.string().trim().min(1, 'errors.nameRequired'),
 	amount: amountSchema,
 	currency: z.enum(['RUB', 'USD', 'EUR']),
 	due: z.date(),

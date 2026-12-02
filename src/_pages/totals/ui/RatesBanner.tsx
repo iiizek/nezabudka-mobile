@@ -1,6 +1,7 @@
 import IconWifiOff from '@tabler/icons-react-native/IconWifiOff';
 import { View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Icon } from '@/shared/ui/icons';
 import { createStyles, useTheme } from '@/shared/ui/theme';
@@ -14,14 +15,17 @@ interface IRatesBannerProps {
 
 /** Плашка «Нет сети»: показывается, когда свежий курс получить не удалось. */
 export function RatesBanner({ result }: IRatesBannerProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	const { t } = useTranslation();
 	const theme = useTheme();
 	if (!result || result.source === 'network') return null;
 
 	const text =
 		result.rates === null
-			? 'Нет сети, курсов ЦБ нет. Суммы в валюте не пересчитать.'
-			: `Нет сети. Пересчитали по курсу от ${formatRateDate(result.rates.date)}.`;
+			? t('totals.bannerNoRates')
+			: t('totals.bannerCached', { date: formatRateDate(result.rates.date) });
 
 	return (
 		<View style={styles.banner} accessibilityRole='alert'>

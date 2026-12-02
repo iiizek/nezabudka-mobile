@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n';
+
 import { formatPaymentStatus, getPaymentStatus } from './payment-status.utils';
 
 const today = new Date(2026, 10, 24, 10, 0);
@@ -63,5 +65,26 @@ describe('formatPaymentStatus', () => {
 	it('пишет подпись просроченного платежа', () => {
 		expect(formatPaymentStatus({ kind: 'overdue', days: -2 })).toBe(`Просрочен на 2${nbsp}дня`);
 		expect(formatPaymentStatus({ kind: 'overdue', days: -1 })).toBe(`Просрочен на 1${nbsp}день`);
+	});
+});
+
+describe('formatPaymentStatus на английском', () => {
+	const nbsp = ' ';
+
+	afterEach(async () => {
+		await i18n.changeLanguage('ru');
+	});
+
+	it.each([
+		[-2, `Overdue by 2${nbsp}days`],
+		[-1, `Overdue by 1${nbsp}day`],
+		[0, 'Today'],
+		[1, `In 1${nbsp}day`],
+		[3, `In 3${nbsp}days`],
+		[11, `In 11${nbsp}days`],
+	])('подписывает %i дн. как «%s»', async (days, expected) => {
+		await i18n.changeLanguage('en');
+
+		expect(formatPaymentStatus({ kind: 'later', days })).toBe(expected);
 	});
 });

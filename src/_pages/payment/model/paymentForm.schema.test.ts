@@ -28,15 +28,15 @@ describe('paymentFormSchema', () => {
 	});
 
 	it.each(['', '   '])('требует название: %j', (name) => {
-		expect(errorsFor({ name }).name).toEqual(['Введите название']);
+		expect(errorsFor({ name }).name).toEqual(['errors.nameRequired']);
 	});
 
 	it.each(['', '   '])('требует сумму: %j', (amount) => {
-		expect(errorsFor({ amount }).amount).toEqual(['Введите сумму']);
+		expect(errorsFor({ amount }).amount).toEqual(['errors.amountRequired']);
 	});
 
 	it.each(['0', '-5', 'abc', '0,001', '1,2,3'])('отклоняет сумму %j', (amount) => {
-		expect(errorsFor({ amount }).amount).toEqual(['Сумма должна быть больше нуля']);
+		expect(errorsFor({ amount }).amount).toEqual(['errors.amountPositive']);
 	});
 
 	it.each([

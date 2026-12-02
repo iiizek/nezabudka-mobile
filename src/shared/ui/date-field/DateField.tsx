@@ -2,6 +2,8 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import IconCalendar from '@tabler/icons-react-native/IconCalendar';
 import { Platform, Pressable, View } from 'react-native';
 
+import { formatDayMonthYear, useTranslation } from '@/shared/i18n';
+
 import { AppText } from '../app-text';
 import { Icon } from '../icons';
 import { createStyles, useTheme } from '../theme';
@@ -12,13 +14,14 @@ interface IDateFieldProps {
 	onChange: (value: Date) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-
 /** Поле выбора даты: на Android открывает системный диалог, на iOS показывает системный компактный выбор, на вебе только значение. */
 export function DateField({ label, value, onChange }: IDateFieldProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
+	useTranslation();
 	const theme = useTheme();
 	const styles = useStyles();
-	const text = dateFormat.format(value);
+	const text = formatDayMonthYear(value);
 
 	function openAndroidPicker() {
 		DateTimePickerAndroid.open({

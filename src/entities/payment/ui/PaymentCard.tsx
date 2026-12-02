@@ -1,5 +1,6 @@
 import { Pressable, View, type PressableProps } from 'react-native';
 
+import { formatDayMonth, formatMoney, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
@@ -15,15 +16,16 @@ interface IPaymentCardProps extends Omit<PressableProps, 'children' | 'style'> {
 	due: Date;
 }
 
-const dueFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-
 /** Показывает платёж одной карточкой: название, сумма, статус по сроку и дата срока. */
 export function PaymentCard({ name, amount, currency, due, ...props }: IPaymentCardProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
+	useTranslation();
 	const styles = useStyles();
 	const status = getPaymentStatus(due, new Date());
 	const palette = paymentStatusPalette[status.kind];
 	const statusLabel = formatPaymentStatus(status);
-	const amountLabel = new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(amount);
+	const amountLabel = formatMoney(amount, currency);
 	const isOverdue = status.kind === 'overdue';
 
 	return (
@@ -47,7 +49,7 @@ export function PaymentCard({ name, amount, currency, due, ...props }: IPaymentC
 					{statusLabel}
 				</AppText>
 				<AppText variant='caption' color='ink3'>
-					· {dueFormat.format(due)}
+					· {formatDayMonth(due)}
 				</AppText>
 			</View>
 		</Pressable>

@@ -1,12 +1,7 @@
 import type { IPaymentSnapshot, Payment } from '@/entities/payment';
+import { i18n } from '@/shared/i18n';
 
-import {
-	buildBackupDocument,
-	formatBackupInfo,
-	formatPaymentCount,
-	getBackupInfo,
-	parseBackupDocument,
-} from './backup.utils';
+import { buildBackupDocument, formatBackupInfo, getBackupInfo, parseBackupDocument } from './backup.utils';
 
 const rent: Payment = {
 	id: 'p1',
@@ -107,12 +102,22 @@ describe('сведения о копии', () => {
 	});
 
 	it('склоняет слово «платёж»', () => {
-		expect(formatPaymentCount(0)).toBe('0 платежей');
-		expect(formatPaymentCount(1)).toBe('1 платёж');
-		expect(formatPaymentCount(2)).toBe('2 платежа');
-		expect(formatPaymentCount(6)).toBe('6 платежей');
-		expect(formatPaymentCount(21)).toBe('21 платёж');
-		expect(formatPaymentCount(12)).toBe('12 платежей');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 0 })).toBe('0 платежей');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 2 })).toBe('2 платежа');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 21 })).toBe('21 платёж');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 12 })).toBe('12 платежей');
+	});
+
+	it('показывает сведения о копии по-английски', async () => {
+		await i18n.changeLanguage('en');
+
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 1 })).toBe('1 payment');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 5 })).toBe('5 payments');
+		expect(formatBackupInfo({ savedAt: new Date(2026, 10, 24, 14, 32), paymentCount: 2 })).toMatch(
+			/^Nov 24, 2026.*2.payments$/
+		);
+
+		await i18n.changeLanguage('ru');
 	});
 
 	it('показывает дату, время и число платежей', () => {
@@ -120,10 +125,10 @@ describe('сведения о копии', () => {
 
 		expect(text).toContain('14:32');
 		expect(text).toContain('2026');
-		expect(text.endsWith('· 6 платежей')).toBe(true);
+		expect(text.endsWith('· 6 платежей')).toBe(true);
 	});
 
 	it('показывает только число платежей без даты', () => {
-		expect(formatBackupInfo({ savedAt: null, paymentCount: 1 })).toBe('1 платёж');
+		expect(formatBackupInfo({ savedAt: null, paymentCount: 1 })).toBe('1 платёж');
 	});
 });

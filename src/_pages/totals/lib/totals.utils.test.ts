@@ -1,6 +1,7 @@
 import type { Payment } from '@/entities/payment';
 
 import type { ICbrRates } from '@/shared/api/rates.api';
+import { i18n } from '@/shared/i18n';
 
 import {
 	buildForecast,
@@ -10,6 +11,7 @@ import {
 	formatMonthShort,
 	formatRateDate,
 	formatRateDelta,
+	formatRate,
 	formatRateNote,
 } from './totals.utils';
 
@@ -184,5 +186,22 @@ describe('форматирование', () => {
 		expect(plain(formatConversion(rows[2]))).toBe('≈ 2 385 ₽ · 95,80');
 		expect(formatConversion(rows[1])).toBe('в этом месяце нет');
 		expect(formatConversion(rows[0])).toBe('');
+	});
+});
+
+describe('подписи курсов на английском', () => {
+	afterEach(async () => {
+		await i18n.changeLanguage('ru');
+	});
+
+	it('форматирует даты, курсы и месяцы по-английски', async () => {
+		await i18n.changeLanguage('en');
+
+		expect(formatRateDate('2026-11-20')).toBe('November 20');
+		expect(formatRateNote(rates, false)).toBe('At the CBR rate on November 24');
+		expect(formatMonthShort(new Date(2027, 0, 1))).toBe('Jan');
+		expect(formatRateDelta(81.2, 80.85)).toBe('↑ 0.35 per day');
+		expect(formatRateDelta(95.8, 95.8)).toBe('no change');
+		expect(formatRate(81.2)).toBe('₽81.20');
 	});
 });

@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n';
+
 export type PaymentStatusKind = 'overdue' | 'soon' | 'later';
 
 export interface IPaymentStatus {
@@ -25,23 +27,9 @@ export function getPaymentStatus(due: Date, today: Date): IPaymentStatus {
 	return { kind: 'later', days };
 }
 
-/** Подбирает форму слова «день» для числа: 1 день, 2 дня, 5 дней. */
-function pluralizeDays(count: number) {
-	const lastTwo = count % 100;
-	const last = count % 10;
-
-	if (lastTwo >= 11 && lastTwo <= 14) return 'дней';
-	if (last === 1) return 'день';
-	if (last >= 2 && last <= 4) return 'дня';
-	return 'дней';
-}
-
-/** Строит подпись статуса: «Просрочен на 2 дня», «Сегодня», «Через 3 дня». */
+/** Строит подпись статуса на языке интерфейса: «Просрочен на 2 дня», «Сегодня», «Через 3 дня». */
 export function formatPaymentStatus({ days }: IPaymentStatus) {
-	if (days === 0) return 'Сегодня';
+	if (days === 0) return i18n.t('status.today');
 
-	const count = Math.abs(days);
-	const amount = `${count} ${pluralizeDays(count)}`;
-
-	return days < 0 ? `Просрочен на ${amount}` : `Через ${amount}`;
+	return i18n.t(days < 0 ? 'status.overdue' : 'status.upcoming', { count: Math.abs(days) });
 }

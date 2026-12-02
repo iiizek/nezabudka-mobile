@@ -6,6 +6,7 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
+import { useLocales } from 'expo-localization';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,8 +15,9 @@ import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { initPaymentStorage } from '@/entities/payment';
-import { resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
+import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { startCloudSession } from '@/features/cloud-backup';
+import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,19 +34,29 @@ const fonts = {
 
 const styles = StyleSheet.create({ root: { flex: 1 } });
 
-/** Подключает тему и шрифты; пока шрифты, настройки и платежи не загружены, приложение остаётся на сплэш-экране. */
+/** Подключает тему, язык и шрифты; пока они, настройки и платежи не загружены, приложение остаётся на сплэш-экране. */
 export function AppProviders({ children }: { children: ReactNode }) {
 	const [fontsLoaded, fontsError] = useFonts(fonts);
 	const settingsReady = useSettingsHydrated();
 	const [paymentsReady, setPaymentsReady] = useState(false);
+	const [languageReady, setLanguageReady] = useState(false);
 	const themeMode = useSettingsStore((s) => s.themeMode);
+	const savedLanguage = useSettingsStore((s) => s.language);
+	const deviceLanguage = useLocales()[0].languageCode;
+	const language = resolveLanguage(savedLanguage, deviceLanguage);
 	const systemScheme = useColorScheme();
 	// При ошибке загрузки шрифтов открываемся с системным, а не держим сплэш бесконечно.
-	const ready = (fontsLoaded || fontsError != null) && settingsReady && paymentsReady;
+	const ready = (fontsLoaded || fontsError != null) && settingsReady && paymentsReady && languageReady;
 
 	useEffect(() => {
 		void initPaymentStorage().then(() => setPaymentsReady(true));
 	}, []);
+
+	useEffect(() => {
+		// Язык применяется только после чтения настроек, чтобы первый кадр сразу был на нужном языке.
+		if (!settingsReady) return;
+		void i18n.changeLanguage(language).finally(() => setLanguageReady(true));
+	}, [settingsReady, language]);
 
 	useEffect(() => {
 		startCloudSession();

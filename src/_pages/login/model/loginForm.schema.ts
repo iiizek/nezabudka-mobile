@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const loginFormSchema = z.object({
-	email: z.string().trim().min(1, 'Введите email').email('Введите корректный email'),
-	password: z.string().min(1, 'Введите пароль').min(6, 'Пароль не короче 6 символов'),
+	email: z.string().trim().min(1, 'errors.emailRequired').email('errors.emailInvalid'),
+	password: z.string().min(1, 'errors.passwordRequired').min(6, 'errors.passwordShort'),
 });
 
 /** Значения полей формы входа. */

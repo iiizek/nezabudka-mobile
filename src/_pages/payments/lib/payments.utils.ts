@@ -1,16 +1,6 @@
 import { getPaymentStatus, parseDay, sortPaymentsByDue, sumByCurrency } from '@/entities/payment';
 import type { Payment, PaymentRepeat } from '@/entities/payment';
-
-/** Подписывает число платежей с нужной формой слова: 1 платёж, 2 платежа, 5 платежей. */
-export function formatPaymentCount(count: number): string {
-	const lastTwo = count % 100;
-	const last = count % 10;
-
-	if (lastTwo >= 11 && lastTwo <= 14) return `${count} платежей`;
-	if (last === 1) return `${count} платёж`;
-	if (last >= 2 && last <= 4) return `${count} платежа`;
-	return `${count} платежей`;
-}
+import { formatDayMonth, formatMoney, formatMonthName, i18n } from '@/shared/i18n';
 
 export type PaymentFilter = 'all' | 'soon' | 'overdue';
 
@@ -40,7 +30,7 @@ export function countByFilter(payments: Payment[], today: Date): Record<PaymentF
 
 function formatMonthTitle(key: string, today: Date): string {
 	const [year, month] = key.split('-').map(Number);
-	const name = new Intl.DateTimeFormat('ru-RU', { month: 'long' }).format(new Date(year, month - 1, 1));
+	const name = formatMonthName(new Date(year, month - 1, 1), 'long');
 	const title = name.charAt(0).toUpperCase() + name.slice(1);
 
 	return year === today.getFullYear() ? title : `${title} ${year}`;
@@ -48,7 +38,7 @@ function formatMonthTitle(key: string, today: Date): string {
 
 function formatSectionSum(payments: Payment[]): string {
 	return sumByCurrency(payments)
-		.map(({ currency, amount }) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(amount))
+		.map(({ currency, amount }) => formatMoney(amount, currency))
 		.join(' · ');
 }
 
@@ -69,10 +59,8 @@ export function groupPaymentsByMonth(payments: Payment[], today: Date): IPayment
 	}));
 }
 
-const dueFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-
 /** Собирает текст плашки после оплаты: новый срок или сообщение об архиве для разового платежа. */
 export function formatPaidMessage(name: string, repeat: PaymentRepeat, nextDue: string): string {
-	if (repeat === 'once') return `${name} оплачена и убрана в архив`;
-	return `${name} оплачена. Следующий платёж ${dueFormat.format(parseDay(nextDue))}`;
+	if (repeat === 'once') return i18n.t('payments.paidOnce', { name });
+	return i18n.t('payments.paidNext', { name, date: formatDayMonth(parseDay(nextDue)) });
 }

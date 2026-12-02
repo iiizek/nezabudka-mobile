@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { ICbrRate } from '@/shared/api/rates.api';
+import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
@@ -14,7 +15,10 @@ interface IRateLineProps {
 
 /** Строка курса: код валюты, курс в рублях и пояснение справа. */
 export function RateLine({ code, rate, note }: IRateLineProps) {
+	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
+	'use no memo';
 	const styles = useStyles();
+	useTranslation();
 
 	return (
 		<View style={styles.row}>
