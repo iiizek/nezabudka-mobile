@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { initPaymentStorage } from '@/entities/payment';
 import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
+import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
 import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
@@ -60,6 +61,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		startCloudSession();
+	}, []);
+
+	useEffect(() => {
+		startCalendarSync();
 	}, []);
 
 	useEffect(() => {

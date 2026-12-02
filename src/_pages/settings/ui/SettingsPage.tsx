@@ -4,11 +4,12 @@ import { useTranslation } from '@/shared/i18n';
 import { ScreenHeader } from '@/shared/ui/screen-header';
 import { createStyles } from '@/shared/ui/theme';
 
+import { CalendarSetting } from './CalendarSetting';
 import { CloudSetting } from './CloudSetting';
 import { DataFilesSetting } from './DataFilesSetting';
 import { ThemeModeSetting } from './ThemeModeSetting';
 
-/** Вкладка «Настройки»: облачная копия, оформление, язык и файлы с данными; уведомления и календарь добавятся позже. */
+/** Вкладка «Настройки»: облачная копия, оформление, язык, Google Календарь и файлы с данными; уведомления добавятся позже. */
 export function SettingsPage() {
 	const styles = useStyles();
 	const { t } = useTranslation();
@@ -19,6 +20,7 @@ export function SettingsPage() {
 			<ScrollView contentContainerStyle={styles.content}>
 				<CloudSetting />
 				<ThemeModeSetting />
+				<CalendarSetting />
 				<DataFilesSetting />
 			</ScrollView>
 		</View>

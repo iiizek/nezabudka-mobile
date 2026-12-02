@@ -11,7 +11,7 @@ import {
 	usePaymentStore,
 	type Payment,
 } from '@/entities/payment';
-
+import { useCalendarSyncStore } from '@/features/calendar-sync';
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { IconButton } from '@/shared/ui/icon-button';
@@ -94,7 +94,11 @@ export function PaymentsPage() {
 	const handleRequestDelete = (payment: Payment, close: () => void) => {
 		Alert.alert(
 			t('payments.deleteTitle', { name: payment.name }),
-			t('payments.deleteMessage'),
+			t(
+				useCalendarSyncStore.getState().events[payment.id]
+					? 'payments.deleteMessageWithEvent'
+					: 'payments.deleteMessage'
+			),
 			[
 				{ text: t('common.cancel'), style: 'cancel', onPress: close },
 				{

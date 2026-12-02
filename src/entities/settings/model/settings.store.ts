@@ -1,9 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isAppLanguage, type AppLanguage } from '@/shared/i18n';
+import { safeStorage } from '@/shared/lib/safe-storage';
 
 import { themeModes, type ThemeMode } from './settings.types';
 
@@ -21,31 +21,6 @@ interface ISettingsActions {
 export const initialSettingsState: ISettingsState = {
 	themeMode: 'auto',
 	language: null,
-};
-
-// Ошибка хранилища не должна оставлять сплэш навсегда: zustand при ошибке чтения не завершает гидрацию.
-const safeStorage: StateStorage = {
-	getItem: async (name) => {
-		try {
-			return await AsyncStorage.getItem(name);
-		} catch {
-			return null;
-		}
-	},
-	setItem: async (name, value) => {
-		try {
-			await AsyncStorage.setItem(name, value);
-		} catch {
-			// Настройка останется в памяти до конца сессии.
-		}
-	},
-	removeItem: async (name) => {
-		try {
-			await AsyncStorage.removeItem(name);
-		} catch {
-			// Удалять нечего.
-		}
-	},
 };
 
 function isThemeMode(value: unknown): value is ThemeMode {

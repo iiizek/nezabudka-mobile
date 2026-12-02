@@ -28,7 +28,7 @@
 
 Expo (React Native, новая архитектура) · TypeScript strict · expo-router (файловая навигация, вкладки и стек) · zustand · react-hook-form + zod · react-native-reanimated и react-native-gesture-handler · expo-linear-gradient · expo-sqlite · Firebase JS SDK (Auth, Firestore) · i18next + expo-localization · модули Expo для файлов, календаря, аудио, камеры и уведомлений.
 
-Всё должно работать в Expo Go: нативные модули вне Expo SDK не подключай. Пакеты Expo ставь через `npx expo install <пакет>`, чтобы версия совпала с SDK.
+Всё должно работать в Expo Go: нативные модули вне Expo SDK не подключай. Пакеты Expo ставь через `npx expo install <пакет>`, чтобы версия совпала с SDK. Исключение — `expo-calendar` (шаг 14): в Expo Go он недоступен, поэтому подключается лениво в `src/shared/api/calendar.api.ts`, а без модуля приложение показывает сообщение и не падает; события проверяются в development build.
 
 Expo меняет API в каждом SDK, поэтому память о прошлых версиях ненадёжна. Проект на SDK 58: перед кодом, который трогает API Expo, Expo Router или React Native, сверься с документацией `https://docs.expo.dev/versions/v58.0.0/` или с типами пакета в `node_modules`. Например, в SDK 58 `Tabs` импортируется из `expo-router/js-tabs`, а импорт из `expo-router` помечен устаревшим.
 
