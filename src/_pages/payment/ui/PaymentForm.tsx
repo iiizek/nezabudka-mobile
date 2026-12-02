@@ -1,4 +1,3 @@
-import { Link } from 'expo-router';
 import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
@@ -14,6 +13,7 @@ import { createStyles } from '@/shared/ui/theme';
 
 import { usePaymentForm } from '../lib/hooks/usePaymentForm.hook';
 import { LabeledSegments } from './LabeledSegments';
+import { ReceiptPhotoSection } from './ReceiptPhotoSection';
 import { VoiceNoteSection } from './VoiceNoteSection';
 
 interface IPaymentFormProps {
@@ -148,15 +148,10 @@ export function PaymentForm({ payment }: IPaymentFormProps) {
 					/>
 				</Island>
 				{payment && (
-					<Island>
+					<Island style={styles.fields}>
 						<VoiceNoteSection paymentId={payment.id} />
+						<ReceiptPhotoSection paymentId={payment.id} />
 					</Island>
-				)}
-				{payment && (
-					// Временная ссылка, её заменит блок вложений на шаге 16
-					<Link href='/receipt-photo' asChild>
-						<Button label={t('payment.receiptPhoto')} />
-					</Link>
 				)}
 			</ScrollView>
 			<View style={styles.footer}>

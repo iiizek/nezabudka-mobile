@@ -18,6 +18,7 @@ import { initPaymentStorage } from '@/entities/payment';
 import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
+import { startReceiptPhotosCleanup } from '@/features/receipt-photos';
 import { startVoiceNotesCleanup } from '@/features/voice-notes';
 import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
@@ -69,8 +70,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	}, []);
 
 	useEffect(() => {
-		// Очистка стартует после чтения базы: пока платежи не загружены, заметки выглядели бы осиротевшими.
-		if (paymentsReady) startVoiceNotesCleanup();
+		// Очистка стартует после чтения базы: пока платежи не загружены, заметки и фото выглядели бы осиротевшими.
+		if (paymentsReady) {
+			startVoiceNotesCleanup();
+			startReceiptPhotosCleanup();
+		}
 	}, [paymentsReady]);
 
 	useEffect(() => {

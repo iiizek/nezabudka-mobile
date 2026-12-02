@@ -46,6 +46,14 @@
 					"enableBackgroundPlayback": false
 				}
 			],
+			[
+				"expo-image-picker",
+				{
+					"cameraPermission": "Незабудка снимает фото чеков к платежам",
+					"microphonePermission": false,
+					"photosPermission": false
+				}
+			],
 			"expo-asset"
 		],
 		"experiments": {
