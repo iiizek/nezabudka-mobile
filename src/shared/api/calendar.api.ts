@@ -31,9 +31,12 @@ let calendarModule: CalendarModule | null | undefined;
 function loadModule(): CalendarModule | null {
 	if (calendarModule !== undefined) return calendarModule;
 	try {
-		// eslint-disable-next-line @typescript-eslint/no-require-imports
-		calendarModule =
-			Platform.OS !== 'web' && !isRunningInExpoGo() ? (require('expo-calendar') as CalendarModule) : null;
+		if (Platform.OS === 'web' || isRunningInExpoGo()) {
+			calendarModule = null;
+		} else {
+			// eslint-disable-next-line @typescript-eslint/no-require-imports
+			calendarModule = require('expo-calendar') as CalendarModule;
+		}
 	} catch {
 		calendarModule = null;
 	}

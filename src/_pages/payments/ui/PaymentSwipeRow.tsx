@@ -41,6 +41,7 @@ export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSw
 	return (
 		<ReanimatedSwipeable
 			ref={ref}
+			containerStyle={styles.container}
 			overshootLeft={false}
 			overshootRight={false}
 			onSwipeableOpen={handleOpen}
@@ -67,6 +68,11 @@ export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSw
 }
 
 const useStyles = createStyles((t) => ({
+	// Подложки свайпа лежат под карточкой всегда; скругление контейнера прячет их уголки.
+	container: {
+		borderRadius: t.radius.island,
+		overflow: 'hidden',
+	},
 	action: {
 		width: t.size.touch * 2 + t.space.md,
 		minHeight: t.size.touch,
