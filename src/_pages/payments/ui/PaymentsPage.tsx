@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import { ScrollView, SectionList, View } from 'react-native';
 import IconPlus from '@tabler/icons-react-native/IconPlus';
 import { Link, router } from 'expo-router';
 
@@ -11,6 +11,7 @@ import { ScreenHeader } from '@/shared/ui/screen-header';
 import { createStyles } from '@/shared/ui/theme';
 
 import { usePaymentActions } from '../lib/hooks/usePaymentActions.hook';
+import { usePullToRefresh } from '../lib/hooks/usePullToRefresh.hook';
 import { useToday } from '../lib/hooks/useToday.hook';
 import { countByFilter, filterPayments, groupPaymentsByMonth, type PaymentFilter } from '../lib/payments.utils';
 import { MonthSummary } from './MonthSummary';
@@ -29,6 +30,7 @@ export function PaymentsPage() {
 	const { t } = useTranslation();
 	const payments = usePaymentStore((s) => s.payments);
 	const { today, refresh } = useToday();
+	const pullToRefresh = usePullToRefresh(refresh);
 	const { snack, pay, undo, requestDelete } = usePaymentActions();
 	const [filter, setFilter] = useState<PaymentFilter>('all');
 	const [intro, setIntro] = useState(true);
@@ -61,7 +63,7 @@ export function PaymentsPage() {
 				</ScrollView>
 			) : (
 				<SectionList
-					refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
+					{...pullToRefresh}
 					sections={groupPaymentsByMonth(filterPayments(payments, filter, today), today)}
 					keyExtractor={(payment) => payment.id}
 					stickySectionHeadersEnabled={false}

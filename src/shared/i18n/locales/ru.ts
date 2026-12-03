@@ -3,6 +3,7 @@ const NB = ' ';
 
 export const ru = {
 	common: {
+		done: 'Готово',
 		back: 'Назад',
 		cancel: 'Отмена',
 		delete: 'Удалить',

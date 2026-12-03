@@ -35,18 +35,25 @@
 - `src/entities` — платёж и настройки: модель, стор, карточка платежа;
 - `src/shared` — UI-кит и тема, клиенты внешних сервисов (`api/`), база (`db/`), переводы (`i18n/`).
 
-Запуск собран в [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx): шрифты, тема, язык, чтение базы и подписки фич. Пока данные не прочитаны, держится сплэш.
+Запуск собран в [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx): шрифты, тема и язык. Что читается с телефона и какие слежения за платежами запускаются потом, видно в [startup.ts](../src/_app/bootstrap/startup.ts). Пока данные не прочитаны, держится сплэш.
 
-Бизнес-правила лежат в чистых функциях `lib/*.utils.ts`, рядом с каждой лежит тест `*.test.ts`. Компоненты только показывают результат.
+Бизнес-правила лежат в чистых функциях `lib/*.utils.ts`, самые важные проверены тестами `*.test.ts` рядом. Компоненты только показывают результат.
+
+Несколько приёмов повторяются в разных шагах, поэтому их достаточно объяснить один раз:
+
+- [useOperation.hook.ts](../src/shared/lib/useOperation.hook.ts) — пока идёт операция, кнопка показывает загрузку и второе нажатие не действует;
+- [confirm-action.ts](../src/shared/lib/confirm-action.ts) — системное окно подтверждения, ответ которого можно дождаться через `await`;
+- [task-queue.ts](../src/shared/lib/task-queue.ts) — очередь: записи в базу, события календаря и уведомления меняются строго по одному;
+- [persist.utils.ts](../src/shared/lib/persist.utils.ts) — сохранение сторов в AsyncStorage и ожидание, пока они прочитаются.
 
 ### Шаги 1–2. База, навигация, ресурсы и стили
 
 Код
 - [app/_layout.tsx](../app/_layout.tsx) и [RootStack.tsx](../src/_app/navigation/RootStack.tsx) — провайдеры и корневой стек: вкладки, платёж, вход в модальном окне, фото чека на весь экран.
-- [app/(tabs)/_layout.tsx](<../app/(tabs)/_layout.tsx>) — три вкладки с иконками Tabler и своей панелью.
+- [MainTabs.tsx](../src/_app/navigation/MainTabs.tsx) — три вкладки с иконками Tabler и своей панелью.
 - [app/payment/[id].tsx](../app/payment/[id].tsx) — маршрут с параметром; файлы в `app/` только реэкспортируют страницы из `src/_pages`.
 - [TabBar.tsx](../src/_app/navigation/TabBar.tsx) и [TabBarItem.tsx](../src/_app/navigation/TabBarItem.tsx) — своя нижняя панель: событие `tabPress` и `navigateToTab`.
-- [useStackScreenOptions.hook.tsx](../src/_app/navigation/useStackScreenOptions.hook.tsx) — шапка стека в цветах темы с кнопкой «Назад».
+- [StackHeader.tsx](../src/_app/navigation/StackHeader.tsx) — шапка экранов поверх вкладок: такая же, как у вкладок, с кнопкой «Назад».
 - [tokens.ts](../src/shared/ui/theme/tokens.ts) и [theme.context.ts](../src/shared/ui/theme/theme.context.ts) — токены Islands (цвета, отступы, радиусы, шрифты), `useTheme()` и `createStyles()`.
 - [Icon.tsx](../src/shared/ui/icons/Icon.tsx), [Button.tsx](../src/shared/ui/button/Button.tsx), [Island.tsx](../src/shared/ui/island/Island.tsx) — UI-кит поверх темы.
 - [app.json](../app.json) и [assets/brand](../assets/brand) — иконка, адаптивная иконка Android и сплэш; PNG собирает `npm run icons`.
@@ -119,13 +126,18 @@ MUST
 - Нажатие на карточку открывает форму; вертикальная прокрутка не включает свайп.
 
 SHOULD
-- Pull-to-refresh: индикатор около полсекунды, повторный запуск не стартует, фильтр сохраняется.
+- Список стоит наверху, потянуть вниз → статусы пересчитываются на сегодня, индикатор сразу прячется, фильтр сохраняется.
+- Прокрутить из середины до самого верха одним движением → список растягивается у края, обновление не появляется.
+- Вести палец вверх по карточке, а потом вбок → карточка не сдвигается.
+- Свернуть приложение вечером и открыть на следующий день → сроки и суммы уже на новый день, ничего обновлять не нужно.
 - Оплата разового платежа («Страховка автомобиля») → «убрана в архив»; «Отменить» возвращает; при уходе с вкладки плашка скрывается.
 - Подложки свайпа читаются, режим «уменьшить движение» включён.
 
 Код
-- [PaymentSwipeRow.tsx](../src/_pages/payments/ui/PaymentSwipeRow.tsx) — `ReanimatedSwipeable`: свайп вправо отмечает оплату, влево просит удалить.
-- [PaymentsPage.tsx](../src/_pages/payments/ui/PaymentsPage.tsx) — обработчики свайпов, подтверждение удаления через `Alert`, pull-to-refresh через `RefreshControl`.
+- [PaymentSwipeRow.tsx](../src/_pages/payments/ui/PaymentSwipeRow.tsx) — жест `usePanGesture`: `activeOffsetX` и `failOffsetY` отличают свайп от прокрутки, сдвиг карточки хранится в `useSharedValue`.
+- [SwipeAction.tsx](../src/_pages/payments/ui/SwipeAction.tsx) — цветная подложка, которую открывает карточка.
+- [usePaymentActions.hook.ts](../src/_pages/payments/lib/hooks/usePaymentActions.hook.ts) — оплата с плашкой «Отменить» и удаление с подтверждением.
+- [usePullToRefresh.hook.tsx](../src/_pages/payments/lib/hooks/usePullToRefresh.hook.tsx) и [useToday.hook.ts](../src/_pages/payments/lib/hooks/useToday.hook.ts) — вытягивание списка вниз пересчитывает сроки на сегодня.
 - [payment.store.ts](../src/entities/payment/model/payment.store.ts) — `markPaid`, `undoPaid`, `deletePayment`: история оплат и архив разовых платежей.
 - [payment-dates.utils.ts](../src/entities/payment/lib/payment-dates.utils.ts) — `shiftDueByPeriod`: сдвиг срока на период повтора.
 - [PaymentUndoSnack.tsx](../src/_pages/payments/ui/PaymentUndoSnack.tsx) — плашка с кнопкой «Отменить».
@@ -138,7 +150,7 @@ MUST
 - «Авто» и смена системной темы при открытом приложении и после перезапуска → схема следует системной. Если при открытом приложении не меняется, это ограничение Expo Go.
 
 SHOULD
-- Тёмная схема: карточки статусов, форма, плашка отмены, диалог удаления читаются (нативный диалог может следовать системной теме).
+- Тёмная схема: карточки статусов, форма, плашка отмены, диалог удаления читаются (системные окна и календарь в той же теме, что приложение).
 - «Светлая» при тёмной системной теме и наоборот → статус-бар и шапки соответствуют выбору в приложении.
 
 Код
@@ -146,7 +158,7 @@ SHOULD
 - [theme-mode.utils.ts](../src/entities/settings/lib/theme-mode.utils.ts) — `resolveScheme`: в режиме «Авто» схема следует системной.
 - [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx) — `useColorScheme()` и выбранный режим определяют, какие токены попадут в `ThemeContext`.
 - [tokens.ts](../src/shared/ui/theme/tokens.ts) — две палитры: `lightTheme` и `darkTheme`.
-- [ThemeModeSetting.tsx](../src/_pages/settings/ui/ThemeModeSetting.tsx) — остров «Оформление» с выбором темы.
+- [ThemeModeSetting.tsx](../src/_pages/settings/ui/ThemeModeSetting.tsx) — выбор темы.
 
 ### Шаг 8. Градиент и анимации
 
@@ -184,8 +196,8 @@ SHOULD
 - [database.ts](../src/shared/db/database.ts) и [migrations.ts](../src/shared/db/migrations.ts) — открытие базы `nezabudka.db` и миграции по `PRAGMA user_version`.
 - [payment.repository.ts](../src/entities/payment/api/payment.repository.ts) — чтение платежей, архива и истории и их запись одной транзакцией.
 - [payment.rows.utils.ts](../src/entities/payment/lib/payment.rows.utils.ts) — перевод платежа в строку таблицы и обратно с проверкой значений.
-- [payment.persistence.ts](../src/entities/payment/model/payment.persistence.ts) — чтение базы при запуске и запись снимка после каждого изменения стора.
-- [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx) — `initPaymentStorage()` выполняется до скрытия сплэша.
+- [payment.persistence.ts](../src/entities/payment/model/payment.persistence.ts) — чтение базы при запуске и запись всех платежей после каждого изменения стора.
+- [startup.ts](../src/_app/bootstrap/startup.ts) — база читается до скрытия сплэша. Если прочитать не удалось, слежения не запускаются, чтобы не удалить фото, заметки и события платежей.
 - [metro.config.js](../metro.config.js) — нужен только вебу: файл wasm и заголовки для expo-sqlite.
 
 ### Шаг 10. REST: курсы ЦБ
@@ -293,10 +305,9 @@ SHOULD
 - Перезапуск не удаляет события, оплата снова обновляет событие.
 
 Код
-- [calendar.api.ts](../src/shared/api/calendar.api.ts) — `expo-calendar`: разрешение, список календарей, создание, правка и удаление событий; в Expo Go модуль не подключается.
+- [calendar.api.ts](../src/shared/api/calendar.api.ts) — `expo-calendar`: разрешение, список календарей, создание, правка и удаление событий.
 - [calendar-sync.utils.ts](../src/features/calendar-sync/lib/calendar-sync.utils.ts) — поля события на весь день с напоминанием и выбор календаря по умолчанию.
-- [calendar-sync.actions.ts](../src/features/calendar-sync/model/calendar-sync.actions.ts) — «Добавить все», «Убрать события» и выбор календаря.
-- [calendar-sync.reconcile.ts](../src/features/calendar-sync/model/calendar-sync.reconcile.ts) — подписка на стор платежей: оплата, правка и удаление обновляют события.
+- [calendar-sync.actions.ts](../src/features/calendar-sync/model/calendar-sync.actions.ts) — «Добавить все» и «Убрать события», а `startCalendarSync` обновляет события после оплаты, правки и удаления платежа.
 - [calendar-sync.store.ts](../src/features/calendar-sync/model/calendar-sync.store.ts) — связи «платёж — событие» в AsyncStorage.
 - [CalendarSetting.tsx](../src/_pages/settings/ui/CalendarSetting.tsx) и [useCalendarSync.hook.ts](../src/_pages/settings/lib/hooks/useCalendarSync.hook.ts) — остров «Google Календарь».
 
@@ -318,7 +329,7 @@ SHOULD
 - [useVoiceRecorder.hook.ts](../src/_pages/payment/lib/hooks/useVoiceRecorder.hook.ts) — `useAudioRecorder` из `expo-audio`: разрешение на микрофон при нажатии и автостоп на 60 секундах.
 - [useVoicePlayer.hook.ts](../src/_pages/payment/lib/hooks/useVoicePlayer.hook.ts) — `useAudioPlayer`: пуск, пауза и позиция.
 - [useVoiceNote.hook.ts](../src/_pages/payment/lib/hooks/useVoiceNote.hook.ts) — запись, замена с подтверждением и удаление заметки.
-- [voice-notes.files.ts](../src/features/voice-notes/model/voice-notes.files.ts) — копирование записи в папку приложения.
+- [voice-notes.actions.ts](../src/features/voice-notes/model/voice-notes.actions.ts) — сохранение и удаление заметки; файл переносит в папку приложения `moveToDocuments` из [files.api.ts](../src/shared/api/files.api.ts).
 - [voice-notes.store.ts](../src/features/voice-notes/model/voice-notes.store.ts) и [voice-notes.cleanup.ts](../src/features/voice-notes/model/voice-notes.cleanup.ts) — связь «платёж — заметка» и удаление заметки вместе с платежом.
 - [VoiceNoteSection.tsx](../src/_pages/payment/ui/VoiceNoteSection.tsx) и [VoiceNotePlayer.tsx](../src/_pages/payment/ui/VoiceNotePlayer.tsx) — блок заметки на экране платежа.
 
@@ -338,8 +349,7 @@ SHOULD
 - Английский интерфейс; оплата разового платежа с фото и отмена → фото сохраняется.
 
 Код
-- [receipt-photos.actions.ts](../src/features/receipt-photos/model/receipt-photos.actions.ts) — `expo-image-picker`: камера с запросом разрешения и выбор из галереи.
-- [receipt-photos.files.ts](../src/features/receipt-photos/model/receipt-photos.files.ts) — копирование снимка в папку приложения.
+- [receipt-photos.actions.ts](../src/features/receipt-photos/model/receipt-photos.actions.ts) — `expo-image-picker`: камера с запросом разрешения и выбор из галереи; файл переносит в папку приложения `moveToDocuments` из [files.api.ts](../src/shared/api/files.api.ts).
 - [receipt-photos.store.ts](../src/features/receipt-photos/model/receipt-photos.store.ts) и [receipt-photos.cleanup.ts](../src/features/receipt-photos/model/receipt-photos.cleanup.ts) — связь «платёж — фото» и очистка.
 - [ReceiptPhotoSection.tsx](../src/_pages/payment/ui/ReceiptPhotoSection.tsx) — блок с миниатюрой через `expo-image`.
 - [ReceiptPhotoPage.tsx](../src/_pages/receipt-photo/ui/ReceiptPhotoPage.tsx) — просмотр фото на весь экран.
@@ -360,8 +370,8 @@ SHOULD
 Код
 - [notifications.api.ts](../src/shared/api/notifications.api.ts) — `expo-notifications`: канал Android, разрешение, уведомление на дату и отмена.
 - [payment-notifications.utils.ts](../src/features/payment-notifications/lib/payment-notifications.utils.ts) — момент уведомления (10:00 за N дней до срока) и отбор тех, что ещё впереди.
-- [payment-notifications.reconcile.ts](../src/features/payment-notifications/model/payment-notifications.reconcile.ts) — уведомления пересоздаются при изменении платежей, переключателя или языка.
-- [payment-notifications.actions.ts](../src/features/payment-notifications/model/payment-notifications.actions.ts) — включение, выключение и тестовое уведомление.
+- [payment-notifications.watcher.ts](../src/features/payment-notifications/model/payment-notifications.watcher.ts) — уведомления планируются заново при изменении платежей, переключателя или языка.
+- [payment-notifications.actions.ts](../src/features/payment-notifications/model/payment-notifications.actions.ts) — включение с запросом разрешения и тестовое уведомление.
 - [NotificationSetting.tsx](../src/_pages/settings/ui/NotificationSetting.tsx) — переключатель и кнопка «Отправить тестовое».
 
 ## Допущения агентов
@@ -373,7 +383,6 @@ SHOULD
 - Статус вычисляется при отрисовке, без таймера на полночь.
 - Основные кнопки при нажатии прозрачнее (0.85), остальные получают фон hover; при фокусе и ошибке показывается обводка ошибки.
 - Значки статуса — иконки Tabler, а не SVG макета; подпись «позже» окрашена в `ink3`.
-- Отклонения: в `tsconfig.json` добавлен `types: ["jest"]`; в токены добавлены роли типографики; `StubScreen` получил `children`; `TextField` переехал с шага 4 на шаг 3.
 
 ### Шаг 4
 - Срок хранится строкой ГГГГ-ММ-ДД; новый платёж: рубли, срок сегодня, повтор «Месяц», напоминание «За 3 дня»; прошлую дату выбрать можно.
@@ -381,66 +390,55 @@ SHOULD
 - Сумма принимает запятую, точку и пробелы, округляется до копеек.
 - Высота сегмента 44 вместо 42, тень плашки не перенесена; добавлены проп `compact` и компонент `LabeledSegments`.
 - Несуществующий id показывает «Платёж не найден»; стор в памяти с шестью демо-платежами до шага 9.
-- Отклонения: правка скилла `zustand-store`, откат плагина datetimepicker из `app.json`, `ref` в `TextField`, хук `usePaymentForm` с `saveValues`.
 
 ### Шаг 5
 - Счётчики фильтра в тексте подписи («Все 6»), считаются по всем платежам; сумма секции только по видимым.
 - Фильтр в `useState` страницы; заголовок секции с годом, если он не текущий; секции для просроченных прошлых месяцев создаются.
 - «Заполнить демо-данными» заменяет платежи; знак-незабудка в пустом состоянии рисуется в SVG; добавлен вариант `secondary` у `Button`.
-- Отклонения: `counts` и `sections` считаются без `useMemo`; рубли в заголовке секции выходят с копейками «85 900,00 ₽».
 
 ### Шаг 6
 - Срок сдвигается от прежнего срока, а не от даты оплаты; день ограничивается длиной месяца (31 января даёт 28 февраля).
 - Разовый платёж уходит в архив без просмотра архива; отмена возвращает его.
 - Подтверждение удаления системным `Alert`, а не нижним листом; плашка одна, 6 секунд; выезд плашки не делается.
-- Pull-to-refresh показывает индикатор около 500 мс.
-- Отклонения: токен `onTooltip`; `loadDemoPayments` очищает историю и архив; `role='status'` у плашки; API сверены по `.d.ts`.
 
 ### Шаг 7
 - Режимы auto/light/dark; неизвестная системная схема даёт светлую; неизвестное сохранённое значение читается как auto.
-- Нативные диалоги следуют системной теме; сплэш остаётся светлым; значков в сегментах нет.
+- Сплэш остаётся светлым; значков в сегментах нет.
 - Стор настроек вынесен в `entities/settings`.
-- Отклонения: `safeStorage` вокруг AsyncStorage (иначе сплэш зависал при ошибке чтения); `useSettingsHydrated` на `useSyncExternalStore`; подпись «Тема» рисуется в `ThemeModeSetting`; табы в `package.json` восстановлены вручную.
 
 ### Шаг 8
 - Просроченными считаются все платежи со статусом overdue независимо от месяца.
 - Угол градиента 135° как диагональ; счётчик 700 мс, появление 300 мс, задержка 40 мс на карточку, максимум 8 карточек.
 - Анимация карточек только в окне около секунды после первого монтирования страницы.
 - Рост столбиков графика отнесён к экрану «Итоги».
-- Отклонения: токен `size.iconSmall`; `scheduleOnRN` вместо `runOnJS`; конечное значение гарантируется округлением, а не колбэком.
 
 ### Шаг 9
-- Запись снимком целиком одной транзакцией после каждого изменения; очередь пишет только последний снимок.
+- После каждого изменения база переписывается целиком одной транзакцией.
 - Сумма REAL, даты текстом, внешних ключей нет; строки с неизвестной валютой, повтором или напоминанием пропускаются.
 - При сбое чтения работа в памяти без записи; при сбое записи данные остаются в памяти.
 - Файл `nezabudka.db`; миграции по `PRAGMA user_version`.
-- Отклонения: фабрика `createPaymentStorage(open)` с `dispose()`; тесты подменяют репозиторий, SQL проверяется только на телефоне; плагин `expo-sqlite` в `app.json`; новый скилл `sqlite-storage`.
 
 ### Шаг 10
 - Адрес и формат ответа cbr-xml-daily.ru взяты по знанию сервиса, сеть не вызывалась; разбор строгий.
 - Первый столбик прогноза равен итогу месяца на «Платежах»; без курса вместо итога и столбиков показывается подсказка.
 - Курсы запрашиваются при каждом фокусе вкладки и по кнопке, таймаут 10 секунд; состояние в хуке страницы.
-- Отклонения: плашка «Нет сети» на `soon`/`onSoon`; токен `size.chartBar`; загрузчик `resolveRates`; прогноз возвращает `null`, если курса нет хотя бы в одном из шести месяцев; столбики растут один раз при первом монтировании вкладки.
 
 ### Шаг 11
 - Копия — один документ `users/{uid}` с version, savedAt, payments, archived, history; правила Firestore применяет пользователь.
 - Облако настроено, только если заданы все четыре ключа `.env`; таймаут операций 15 секунд.
 - Сохранение пустого набора и восстановление требуют подтверждения; повреждённая копия отклоняется целиком.
 - Вместо нижнего листа используется модальный маршрут login; выход не трогает локальные данные; пароль минимум 6 символов.
-- Отклонения: `describeCloudError(error, context)`; `getReactNativePersistence` берётся приведением типа; `initializeFirestore` с автоопределением long polling; `Button` получил `loading`; `SettingsPage` без `StubScreen`; время после сохранения локальное.
 
 ### Шаг 12
 - Язык: `ru`, `en` или не выбран; без выбора ru даёт ru, всё остальное en; смена языка телефона при открытом приложении меняет язык.
 - Intl: `ru-RU` и `en-US`; суммы как деньги в локали интерфейса; демо-платежи создаются на языке интерфейса и потом не переводятся.
 - Английские тексты написал агент; ключи словарей не типизируются, одинаковость проверяет тест.
-- Отклонения: `currencyDisplay: 'narrowSymbol'` (проверить в Hermes); `'use no memo'` в компонентах из-за React Compiler; `languageReady` ставится один раз; `createInstance()` вместо default import i18next; новый скилл `i18n`.
 
 ### Шаг 13
 - JSON — документ версии 1 облачной копии (`buildBackupDocument` и `parseBackupDocument` экспортируются из `features/cloud-backup`).
 - CSV: колонки name;amount;currency;due;repeat;remindDays;note;status, разделитель `;`, UTF-8 с BOM, сумма с точкой, история не входит.
 - Имена файлов с локальной датой; при пустых данных файл не создаётся; выбор файла через `expo-document-picker` с типом `*/*`.
 - Ограничений на размер и защиты CSV от формул нет; «Заполнить демо-данными» из секции «Данные» макета не входит.
-- Отклонения: `importBackup` без варианта `error`, сбой даёт `unreadable`; `expo-sharing` дописал плагин в `app.json`; сообщение о непригодном файле разбито на заголовок и текст.
 
 ### Шаг 14
 - `expo-calendar` в Expo Go недоступен; остров показывает сообщение, приём работы только в development build; новое API (`ExpoCalendar`, `ExpoCalendarEvent`).
@@ -448,24 +446,20 @@ SHOULD
 - Календарь по умолчанию: основной с не локальным аккаунтом, иначе первый доступный для записи; свой календарь «Незабудка» не создаётся.
 - Связи платёж → событие и выбранный календарь в AsyncStorage, в копии, CSV и JSON не попадают.
 - Новые платежи события сами не получают; повторяющемуся платежу одно событие на ближайший срок; отмена оплаты разового события не возвращает; архивные в счётчик не входят.
-- Отклонения: недоступность через `isRunningInExpoGo()` и отложенный `require`; стор хранит `calendarTitle`; `failedRemovals` теряется после перезапуска; `safeStorage` вынесен в `shared/lib`; запасной путь `addEventWithForm` не сделан.
 
 ### Шаг 15
 - Блок заметки только у сохранённого платежа; одна заметка на платёж, не длиннее 60 секунд (контроль программно).
 - Связи в AsyncStorage, не входят в копии и файлы, после переустановки теряются; значка заметки на карточке нет.
 - Волна на плеере декоративная.
-- Отклонения: добавлена кнопка «Записать заново»; поставлен `expo-asset`; очистка заметок запускается после чтения базы; `enableBackgroundPlayback: false`.
 
 ### Шаг 16
 - Блок «Фото чека» только у сохранённого платежа, в одном острове с голосовой заметкой; не больше одного фото.
 - Связи в AsyncStorage, не входят в копии; значка на карточке нет; замена без подтверждения, удаление с подтверждением.
 - Просмотр модальный, заголовок «Чек · название», время добавления — момент сохранения; галерея без запроса разрешения, `quality` около 0.7, без обрезки.
 - Расширение копии всегда `jpg` (PNG из галереи — гипотеза); результат камеры после выгрузки Android не восстанавливается.
-- Отклонения: диалоги показывает хук `useReceiptPhotoActions` внутри слайса; кнопка «Удалить фото» отдельным `Pressable`; функция поиска осиротевших фото дублирует пять строк из voice-notes.
 
 ### Шаг 17
 - Переключатель по умолчанию выключен (в макете включён), разрешение просится при включении; используется `Switch` React Native.
 - Время уведомления 10:00; набор пересоздаётся целиком (`cancelAll` и постановка заново); лимит iOS в 64 уведомления не учитывается.
 - Текст: заголовок — название платежа, тело «Срок платежа через N дней: сумма» или «сегодня»; тестовое уведомление приходит через секунду.
 - При отозванном разрешении пересоздание молча ничего не ставит.
-- Отклонения: `POST_NOTIFICATIONS` добавлен в `android.permissions`; название канала берётся из словаря; цвета ползунка `onPaid` и `ink3`; очередь задач продублирована в новом слайсе.

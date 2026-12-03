@@ -1,10 +1,10 @@
 import { Controller } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import type { Currency, Payment, PaymentRepeat, RemindDays } from '@/entities/payment';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui/button';
 import { DateField } from '@/shared/ui/date-field';
+import { FormScreen } from '@/shared/ui/form-screen';
 import { Island } from '@/shared/ui/island';
 import { LabeledField } from '@/shared/ui/labeled-field';
 import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
@@ -46,133 +46,118 @@ export function PaymentForm({ payment }: IPaymentFormProps) {
 	];
 
 	return (
-		<KeyboardAvoidingView behavior='padding' style={styles.root}>
-			<ScrollView keyboardShouldPersistTaps='handled' contentContainerStyle={styles.content}>
+		<FormScreen footer={<Button label={payment ? t('payment.save') : t('payment.add')} onPress={save} />}>
+			<Island style={styles.fields}>
+				<Controller
+					control={control}
+					name='name'
+					render={({ field, fieldState }) => (
+						<TextField
+							ref={field.ref}
+							label={t('payment.name')}
+							placeholder={t('payment.namePlaceholder')}
+							value={field.value}
+							onChangeText={field.onChange}
+							onBlur={field.onBlur}
+							error={errorText(fieldState.error?.message)}
+							returnKeyType='next'
+							submitBehavior='submit'
+							onSubmitEditing={() => setFocus('amount')}
+						/>
+					)}
+				/>
+				<Controller
+					control={control}
+					name='amount'
+					render={({ field, fieldState }) => (
+						<TextField
+							ref={field.ref}
+							label={t('payment.amount')}
+							placeholder='0'
+							value={field.value}
+							onChangeText={field.onChange}
+							onBlur={field.onBlur}
+							error={errorText(fieldState.error?.message)}
+							keyboardType='decimal-pad'
+							accessory={
+								<Controller
+									control={control}
+									name='currency'
+									render={({ field: currency }) => (
+										<SegmentedControl
+											compact
+											label={t('payment.currency')}
+											options={currencyOptions}
+											value={currency.value}
+											onChange={currency.onChange}
+										/>
+									)}
+								/>
+							}
+						/>
+					)}
+				/>
+				<Controller
+					control={control}
+					name='due'
+					render={({ field }) => (
+						<DateField label={t('payment.due')} value={field.value} onChange={field.onChange} />
+					)}
+				/>
+				<Controller
+					control={control}
+					name='repeat'
+					render={({ field }) => (
+						<LabeledField label={t('payment.repeat')}>
+							<SegmentedControl
+								label={t('payment.repeat')}
+								options={repeatOptions}
+								value={field.value}
+								onChange={field.onChange}
+							/>
+						</LabeledField>
+					)}
+				/>
+				<Controller
+					control={control}
+					name='remindDays'
+					render={({ field }) => (
+						<LabeledField label={t('payment.remind')}>
+							<SegmentedControl
+								label={t('payment.remind')}
+								options={remindOptions}
+								value={field.value}
+								onChange={field.onChange}
+							/>
+						</LabeledField>
+					)}
+				/>
+				<Controller
+					control={control}
+					name='note'
+					render={({ field }) => (
+						<TextField
+							label={t('payment.note')}
+							placeholder={t('payment.notePlaceholder')}
+							multiline
+							value={field.value}
+							onChangeText={field.onChange}
+							onBlur={field.onBlur}
+						/>
+					)}
+				/>
+			</Island>
+			{payment && (
 				<Island style={styles.fields}>
-					<Controller
-						control={control}
-						name='name'
-						render={({ field, fieldState }) => (
-							<TextField
-								label={t('payment.name')}
-								placeholder={t('payment.namePlaceholder')}
-								value={field.value}
-								onChangeText={field.onChange}
-								onBlur={field.onBlur}
-								error={errorText(fieldState.error?.message)}
-								returnKeyType='next'
-								submitBehavior='submit'
-								onSubmitEditing={() => setFocus('amount')}
-							/>
-						)}
-					/>
-					<Controller
-						control={control}
-						name='amount'
-						render={({ field, fieldState }) => (
-							<TextField
-								ref={field.ref}
-								label={t('payment.amount')}
-								placeholder='0'
-								value={field.value}
-								onChangeText={field.onChange}
-								onBlur={field.onBlur}
-								error={errorText(fieldState.error?.message)}
-								keyboardType='decimal-pad'
-								accessory={
-									<Controller
-										control={control}
-										name='currency'
-										render={({ field: currency }) => (
-											<SegmentedControl
-												compact
-												label={t('payment.currency')}
-												options={currencyOptions}
-												value={currency.value}
-												onChange={currency.onChange}
-											/>
-										)}
-									/>
-								}
-							/>
-						)}
-					/>
-					<Controller
-						control={control}
-						name='due'
-						render={({ field }) => (
-							<DateField label={t('payment.due')} value={field.value} onChange={field.onChange} />
-						)}
-					/>
-					<Controller
-						control={control}
-						name='repeat'
-						render={({ field }) => (
-							<LabeledField label={t('payment.repeat')}>
-								<SegmentedControl
-									label={t('payment.repeat')}
-									options={repeatOptions}
-									value={field.value}
-									onChange={field.onChange}
-								/>
-							</LabeledField>
-						)}
-					/>
-					<Controller
-						control={control}
-						name='remindDays'
-						render={({ field }) => (
-							<LabeledField label={t('payment.remind')}>
-								<SegmentedControl
-									label={t('payment.remind')}
-									options={remindOptions}
-									value={field.value}
-									onChange={field.onChange}
-								/>
-							</LabeledField>
-						)}
-					/>
-					<Controller
-						control={control}
-						name='note'
-						render={({ field }) => (
-							<TextField
-								label={t('payment.note')}
-								placeholder={t('payment.notePlaceholder')}
-								multiline
-								value={field.value}
-								onChangeText={field.onChange}
-								onBlur={field.onBlur}
-							/>
-						)}
-					/>
+					<VoiceNoteSection paymentId={payment.id} />
+					<ReceiptPhotoSection paymentId={payment.id} />
 				</Island>
-				{payment && (
-					<Island style={styles.fields}>
-						<VoiceNoteSection paymentId={payment.id} />
-						<ReceiptPhotoSection paymentId={payment.id} />
-					</Island>
-				)}
-			</ScrollView>
-			<View style={styles.footer}>
-				<Button label={payment ? t('payment.save') : t('payment.add')} onPress={save} />
-			</View>
-		</KeyboardAvoidingView>
+			)}
+		</FormScreen>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	root: {
-		flex: 1,
-		backgroundColor: t.colors.canvas,
-	},
-	content: {
-		gap: t.space.xs,
-		padding: t.space.xs,
-	},
-	footer: {
-		padding: t.space.xs,
-	},
 	fields: {
 		gap: t.space.lg,
 	},

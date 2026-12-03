@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Exo2_700Bold } from '@expo-google-fonts/exo-2/700Bold';
 import { Exo2_800ExtraBold } from '@expo-google-fonts/exo-2/800ExtraBold';
@@ -69,6 +69,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 			setupNotifications().catch((error) => console.warn('Не удалось настроить уведомления', error));
 		}
 	}, [languageReady]);
+
+	useEffect(() => {
+		// Системные окна и календарь берут тему отсюда; в вебе её поменять нельзя.
+		if (Platform.OS !== 'web') Appearance.setColorScheme(themeMode);
+	}, [themeMode]);
 
 	useEffect(() => startCloudSession(), []);
 

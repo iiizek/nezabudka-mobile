@@ -1,3 +1,6 @@
+// Движок Hermes не знает правил склонения, и без этого пакета на телефоне выходит «5 платежа».
+import 'intl-pluralrules';
+
 import { initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
 

@@ -58,7 +58,6 @@ const useStyles = createStyles((t) => ({
 	},
 	thumbnail: {
 		width: 96,
-		height: 116,
 		borderRadius: t.radius.button,
 		overflow: 'hidden',
 		backgroundColor: t.colors.inset,
@@ -66,8 +65,13 @@ const useStyles = createStyles((t) => ({
 	pressed: {
 		opacity: t.opacity.pressed,
 	},
+	// Картинка не влияет на размер строки, и её высоту задают две кнопки рядом.
 	image: {
-		flex: 1,
+		position: 'absolute',
+		top: 0,
+		right: 0,
+		bottom: 0,
+		left: 0,
 	},
 	buttons: {
 		flex: 1,

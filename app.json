@@ -55,7 +55,40 @@
 				}
 			],
 			"expo-notifications",
-			"expo-asset"
+			"expo-asset",
+			[
+				"@react-native-community/datetimepicker",
+				{
+					"android": {
+						"datePicker": {
+							"colorAccent": {
+								"light": "#4cc6f1",
+								"dark": "#4cc6f1"
+							},
+							"textColorPrimaryInverse": {
+								"light": "#000000",
+								"dark": "#000000"
+							},
+							"textColorSecondaryInverse": {
+								"light": "#000000",
+								"dark": "#000000"
+							},
+							"windowBackground": {
+								"light": "#ffffff",
+								"dark": "#262626"
+							},
+							"textColorPrimary": {
+								"light": "#000000",
+								"dark": "#f4f4f4"
+							},
+							"textColorSecondary": {
+								"light": "#4d4d4d",
+								"dark": "#bdbdbd"
+							}
+						}
+					}
+				}
+			]
 		],
 		"experiments": {
 			"typedRoutes": true

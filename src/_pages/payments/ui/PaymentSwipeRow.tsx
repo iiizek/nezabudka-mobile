@@ -1,89 +1,79 @@
-import { type ReactNode, useRef } from 'react';
-import { View } from 'react-native';
-import ReanimatedSwipeable, {
-	type SwipeableMethods,
-	SwipeDirection,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import type { ReactNode } from 'react';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import IconCheck from '@tabler/icons-react-native/IconCheck';
 import IconTrash from '@tabler/icons-react-native/IconTrash';
 
 import { useTranslation } from '@/shared/i18n';
-import { AppText } from '@/shared/ui/app-text';
-import { Icon } from '@/shared/ui/icons';
-import { createStyles, useTheme } from '@/shared/ui/theme';
+import { createStyles } from '@/shared/ui/theme';
+
+import { SwipeAction } from './SwipeAction';
+
+const ACTION_WIDTH = 100;
 
 interface IPaymentSwipeRowProps {
-	/** Вызывается при свайпе вправо; строка к этому моменту уже закрыта. */
 	onPay: () => void;
-	/** Вызывается при свайпе влево; `close` возвращает карточку на место, если удаление не подтверждено. */
+	/** `close` возвращает карточку на место, если пользователь передумал удалять. */
 	onRequestDelete: (close: () => void) => void;
 	children: ReactNode;
 }
 
-/** Оборачивает карточку платежа: свайп вправо отмечает оплату, свайп влево просит удалить. */
+/** Свайп вправо отмечает оплату, свайп влево просит удалить. */
 export function PaymentSwipeRow({ onPay, onRequestDelete, children }: IPaymentSwipeRowProps) {
 	const styles = useStyles();
-	const theme = useTheme();
 	const { t } = useTranslation();
-	const ref = useRef<SwipeableMethods>(null);
+	const offset = useSharedValue(0);
+	const cardStyle = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() }] }));
 
-	const handleOpen = (direction: SwipeDirection) => {
-		const close = () => ref.current?.close();
+	const requestDelete = () => onRequestDelete(() => offset.set(withTiming(0)));
 
-		if (direction === SwipeDirection.RIGHT) {
-			close();
-			onPay();
-		} else {
-			onRequestDelete(close);
-		}
-	};
+	const swipe = usePanGesture({
+		// Карточка сдвигается только от движения вбок, а движение вверх или вниз достаётся прокрутке списка.
+		activeOffsetX: [-15, 15],
+		failOffsetY: [-10, 10],
+		onUpdate: ({ translationX }) => {
+			offset.set(Math.max(-ACTION_WIDTH, Math.min(translationX, ACTION_WIDTH)));
+		},
+		onDeactivate: ({ canceled }) => {
+			const deleting = !canceled && offset.get() < -ACTION_WIDTH / 2;
+			const paying = !canceled && offset.get() > ACTION_WIDTH / 2;
+
+			// Пока пользователь подтверждает удаление, карточка остаётся сдвинутой.
+			offset.set(withTiming(deleting ? -ACTION_WIDTH : 0));
+
+			if (deleting) scheduleOnRN(requestDelete);
+
+			if (paying) scheduleOnRN(onPay);
+		},
+	});
 
 	return (
-		<ReanimatedSwipeable
-			ref={ref}
-			containerStyle={styles.container}
-			overshootLeft={false}
-			overshootRight={false}
-			onSwipeableOpen={handleOpen}
-			renderLeftActions={() => (
-				<View style={[styles.action, styles.pay]}>
-					<Icon icon={IconCheck} color={theme.colors.onPaid} />
-					<AppText variant='label' color='onPaid'>
-						{t('payments.paid')}
-					</AppText>
-				</View>
-			)}
-			renderRightActions={() => (
-				<View style={[styles.action, styles.remove]}>
-					<Icon icon={IconTrash} color={theme.colors.onOverdue} />
-					<AppText variant='label' color='onOverdue'>
-						{t('common.delete')}
-					</AppText>
-				</View>
-			)}
-		>
-			{children}
-		</ReanimatedSwipeable>
+		<GestureDetector gesture={swipe}>
+			<Animated.View style={styles.row}>
+				<SwipeAction
+					side='left'
+					width={ACTION_WIDTH}
+					offset={offset}
+					icon={IconCheck}
+					label={t('payments.paid')}
+				/>
+				<SwipeAction
+					side='right'
+					width={ACTION_WIDTH}
+					offset={offset}
+					icon={IconTrash}
+					label={t('common.delete')}
+				/>
+				<Animated.View style={cardStyle}>{children}</Animated.View>
+			</Animated.View>
+		</GestureDetector>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	// Подложки свайпа лежат под карточкой всегда; скругление контейнера прячет их уголки.
-	container: {
+	row: {
 		borderRadius: t.radius.island,
 		overflow: 'hidden',
-	},
-	action: {
-		width: t.size.touch * 2 + t.space.md,
-		minHeight: t.size.touch,
-		alignItems: 'center',
-		justifyContent: 'center',
-		gap: t.space.xs,
-	},
-	pay: {
-		backgroundColor: t.colors.paid,
-	},
-	remove: {
-		backgroundColor: t.colors.overdue,
 	},
 }));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import IconAlertCircle from '@tabler/icons-react-native/IconAlertCircle';
 import IconEye from '@tabler/icons-react-native/IconEye';
 import IconEyeOff from '@tabler/icons-react-native/IconEyeOff';
@@ -8,6 +8,7 @@ import IconEyeOff from '@tabler/icons-react-native/IconEyeOff';
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
+import { FormScreen } from '@/shared/ui/form-screen';
 import { IconButton } from '@/shared/ui/icon-button';
 import { Icon } from '@/shared/ui/icons';
 import { Island } from '@/shared/ui/island';
@@ -32,89 +33,81 @@ export function LoginForm() {
 	const errorText = (message: string | undefined) => (message ? t(message) : undefined);
 
 	return (
-		<KeyboardAvoidingView behavior='padding' style={styles.root}>
-			<ScrollView keyboardShouldPersistTaps='handled' contentContainerStyle={styles.content}>
-				<Island style={styles.island}>
-					<SegmentedControl label={t('login.mode')} options={modeOptions} value={mode} onChange={setMode} />
-					<Controller
-						control={control}
-						name='email'
-						render={({ field, fieldState }) => (
-							<TextField
-								label={t('login.email')}
-								value={field.value}
-								onChangeText={field.onChange}
-								onBlur={field.onBlur}
-								error={errorText(fieldState.error?.message)}
-								keyboardType='email-address'
-								autoCapitalize='none'
-								autoCorrect={false}
-								autoComplete='email'
-								returnKeyType='next'
-								submitBehavior='submit'
-								onSubmitEditing={() => setFocus('password')}
-							/>
-						)}
-					/>
-					<Controller
-						control={control}
-						name='password'
-						render={({ field, fieldState }) => (
-							<TextField
-								ref={field.ref}
-								label={t('login.password')}
-								value={field.value}
-								onChangeText={field.onChange}
-								onBlur={field.onBlur}
-								error={errorText(fieldState.error?.message)}
-								secureTextEntry={!passwordVisible}
-								autoCapitalize='none'
-								autoCorrect={false}
-								autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-								returnKeyType='done'
-								onSubmitEditing={submit}
-								accessory={
-									<IconButton
-										icon={passwordVisible ? IconEyeOff : IconEye}
-										accessibilityLabel={
-											passwordVisible ? t('login.hidePassword') : t('login.showPassword')
-										}
-										onPress={() => setPasswordVisible((visible) => !visible)}
-									/>
-								}
-							/>
-						)}
-					/>
-					{serverError && (
-						<View role='alert' style={styles.error}>
-							<Icon icon={IconAlertCircle} color={theme.colors.overdueInk} size={theme.size.iconSmall} />
-							<AppText variant='caption' color='overdueInk' style={styles.errorText}>
-								{serverError}
-							</AppText>
-						</View>
+		<FormScreen>
+			<Island style={styles.island}>
+				<SegmentedControl label={t('login.mode')} options={modeOptions} value={mode} onChange={setMode} />
+				<Controller
+					control={control}
+					name='email'
+					render={({ field, fieldState }) => (
+						<TextField
+							ref={field.ref}
+							label={t('login.email')}
+							value={field.value}
+							onChangeText={field.onChange}
+							onBlur={field.onBlur}
+							error={errorText(fieldState.error?.message)}
+							keyboardType='email-address'
+							autoCapitalize='none'
+							autoCorrect={false}
+							autoComplete='email'
+							returnKeyType='next'
+							submitBehavior='submit'
+							onSubmitEditing={() => setFocus('password')}
+						/>
 					)}
-					<Button
-						label={mode === 'signIn' ? t('login.submitSignIn') : t('login.submitSignUp')}
-						loading={pending}
-						onPress={submit}
-					/>
-					<AppText variant='caption' color='ink3' style={styles.hint}>
-						{t('login.hint')}
-					</AppText>
-				</Island>
-			</ScrollView>
-		</KeyboardAvoidingView>
+				/>
+				<Controller
+					control={control}
+					name='password'
+					render={({ field, fieldState }) => (
+						<TextField
+							ref={field.ref}
+							label={t('login.password')}
+							value={field.value}
+							onChangeText={field.onChange}
+							onBlur={field.onBlur}
+							error={errorText(fieldState.error?.message)}
+							secureTextEntry={!passwordVisible}
+							autoCapitalize='none'
+							autoCorrect={false}
+							autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+							returnKeyType='done'
+							onSubmitEditing={submit}
+							accessory={
+								<IconButton
+									icon={passwordVisible ? IconEyeOff : IconEye}
+									accessibilityLabel={
+										passwordVisible ? t('login.hidePassword') : t('login.showPassword')
+									}
+									onPress={() => setPasswordVisible((visible) => !visible)}
+								/>
+							}
+						/>
+					)}
+				/>
+				{serverError && (
+					<View role='alert' style={styles.error}>
+						<Icon icon={IconAlertCircle} color={theme.colors.overdueInk} size={theme.size.iconSmall} />
+						<AppText variant='caption' color='overdueInk' style={styles.errorText}>
+							{serverError}
+						</AppText>
+					</View>
+				)}
+				<Button
+					label={mode === 'signIn' ? t('login.submitSignIn') : t('login.submitSignUp')}
+					loading={pending}
+					onPress={submit}
+				/>
+				<AppText variant='caption' color='ink3' style={styles.hint}>
+					{t('login.hint')}
+				</AppText>
+			</Island>
+		</FormScreen>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	root: {
-		flex: 1,
-		backgroundColor: t.colors.canvas,
-	},
-	content: {
-		padding: t.space.xs,
-	},
 	island: {
 		gap: t.space.lg,
 	},

@@ -3,6 +3,7 @@ const NB = ' ';
 
 export const en = {
 	common: {
+		done: 'Done',
 		back: 'Back',
 		cancel: 'Cancel',
 		delete: 'Delete',

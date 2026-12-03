@@ -36,10 +36,10 @@ export function SettingsPage() {
 const useStyles = createStyles((t) => ({
 	root: {
 		flex: 1,
+		padding: t.space.xs,
 		backgroundColor: t.colors.canvas,
 	},
 	content: {
 		gap: t.space.xs,
-		padding: t.space.xs,
 	},
 }));

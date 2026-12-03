@@ -19,7 +19,7 @@ interface IDateFieldProps {
 export function DateField({ label, value, onChange }: IDateFieldProps) {
 	const theme = useTheme();
 	const styles = useStyles();
-	useTranslation();
+	const { t } = useTranslation();
 	const text = formatDayMonthYear(value);
 
 	function openAndroidPicker() {
@@ -27,6 +27,8 @@ export function DateField({ label, value, onChange }: IDateFieldProps) {
 			value,
 			mode: 'date',
 			onValueChange: (_event, date) => onChange(date),
+			positiveButton: { label: t('common.done'), textColor: theme.colors.focus },
+			negativeButton: { label: t('common.cancel'), textColor: theme.colors.focus },
 		});
 	}
 

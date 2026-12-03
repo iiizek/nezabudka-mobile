@@ -15,7 +15,7 @@ description: Конвенции форм Незабудки — react-hook-form 
 ## Форма
 
 - `useForm<PaymentFormInput, unknown, PaymentFormValues>({ resolver: zodResolver(schema), defaultValues, mode: 'onSubmit', reValidateMode: 'onChange' })`. Ошибки появляются после первой попытки сохранить и исчезают по мере исправления, как на макете.
-- Поля React Native подключаются через `Controller` (у `TextInput` нет `ref`-регистрации как у веб-инпута). Переход «Далее» делает `setFocus(имя)`: поле, на которое переходят, получает `ref={field.ref}`. Компонент поля из кита получает `value`, `onChangeText`, `onBlur` и `error`.
+- Поля React Native подключаются через `Controller` (у `TextInput` нет `ref`-регистрации как у веб-инпута). Текстовое поле, у которого бывает ошибка, получает `ref={field.ref}`: по нему форма ставит фокус в первое поле с ошибкой, а `setFocus(имя)` делает переход «Далее». Компонент поля из кита получает `value`, `onChangeText`, `onBlur` и `error`.
 - Сегментные переключатели (валюта, повтор, напоминание) и переключатель календаря — тоже поля формы через `Controller`, а не отдельный `useState` рядом с формой.
 - Логику формы (начальные значения, сабмит, вызов действий стора) держи в хуке `lib/hooks/usePaymentForm.hook.ts`, а экран только раскладывает поля.
 
@@ -27,5 +27,5 @@ description: Конвенции форм Незабудки — react-hook-form 
 
 ## Клавиатура
 
-- Экран формы оборачивается в `KeyboardAvoidingView` или прокрутку, которая поднимает поле над клавиатурой. Иначе нижние поля закроются.
+- Экран формы собирается на `FormScreen` из `@/shared/ui/form-screen`, кнопка сохранения передаётся в `footer`. Иначе клавиатура закроет нижние поля и кнопку.
 - У полей задаются `keyboardType` (`decimal-pad` для суммы, `email-address` для email), `returnKeyType` и переход к следующему полю по «Далее».

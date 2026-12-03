@@ -6,17 +6,18 @@ import { createStyles } from '../theme';
 
 interface IScreenHeaderProps {
 	title: string;
-	/** Кнопки справа от заголовка. */
+	backButton?: ReactNode;
 	actions?: ReactNode;
 }
 
-/** Шапка экрана-вкладки на холсте: заголовок прописными и кнопки справа. */
-export function ScreenHeader({ title, actions }: IScreenHeaderProps) {
+/** Шапка экрана: кнопка «Назад», если есть куда вернуться, заголовок и кнопки справа. */
+export function ScreenHeader({ title, backButton, actions }: IScreenHeaderProps) {
 	const styles = useStyles();
 
 	return (
 		<View style={styles.header}>
-			<AppText variant='screenTitle' accessibilityRole='header' style={styles.title}>
+			{backButton}
+			<AppText variant='screenTitle' accessibilityRole='header' numberOfLines={1} style={styles.title}>
 				{title}
 			</AppText>
 			{actions}
@@ -30,10 +31,10 @@ const useStyles = createStyles((t) => ({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: t.space.sm,
-		paddingLeft: t.space.md,
-		paddingRight: t.space.xs,
+		paddingHorizontal: t.space.xs,
 	},
 	title: {
 		flex: 1,
+		paddingLeft: t.space.sm,
 	},
 }));

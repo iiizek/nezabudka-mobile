@@ -34,7 +34,7 @@ export function NotificationSetting() {
 					disabled={!available || busy}
 					onValueChange={toggle}
 					trackColor={{ false: theme.colors.lineStrong, true: theme.colors.paid }}
-					thumbColor={enabled ? theme.colors.onPaid : theme.colors.ink3}
+					thumbColor={theme.colors.switchThumb}
 				/>
 			</View>
 			<Button

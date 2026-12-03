@@ -44,7 +44,7 @@ export function SegmentedControl<T extends string | number>({
 						onPress={() => onChange(option.value)}
 						style={[styles.option, compact && styles.compactOption, selected && styles.active]}
 					>
-						<AppText variant='label' color={selected ? 'ink' : 'ink3'} numberOfLines={1}>
+						<AppText variant='label' color={selected ? 'ink' : 'ink2'} numberOfLines={1}>
 							{option.label}
 						</AppText>
 					</Pressable>
