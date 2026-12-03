@@ -10,7 +10,6 @@ import { createStyles, useTheme } from '@/shared/ui/theme';
 
 import { useNotificationSettings } from '../lib/hooks/useNotificationSettings.hook';
 
-/** Остров «Уведомления»: переключатель напоминаний о сроках и кнопка «Отправить тестовое». */
 export function NotificationSetting() {
 	const theme = useTheme();
 	const styles = useStyles();
@@ -43,7 +42,7 @@ export function NotificationSetting() {
 				variant='secondary'
 				loading={operation === 'test'}
 				disabled={!available || busy}
-				onPress={() => void sendTest()}
+				onPress={sendTest}
 			/>
 		</Island>
 	);

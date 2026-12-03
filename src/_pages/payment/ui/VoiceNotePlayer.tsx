@@ -11,7 +11,7 @@ import { createStyles } from '@/shared/ui/theme';
 
 import { useVoicePlayer } from '../lib/hooks/useVoicePlayer.hook';
 
-/** Высоты столбиков полосы прогресса, доли от высоты полосы. */
+// Рисунок волны декоративный: он одинаков для всех записей.
 const BARS = [0.4, 0.7, 0.5, 0.9, 0.6, 1, 0.45, 0.8, 0.55, 0.95, 0.5, 0.75, 0.4, 0.85, 0.6, 0.9, 0.5, 0.7, 0.45, 0.6];
 
 interface IVoiceNotePlayerProps {
@@ -19,7 +19,6 @@ interface IVoiceNotePlayerProps {
 	onRemove: () => void;
 }
 
-/** Плеер заметки: пуск и пауза, полоса прогресса, время и удаление. */
 export function VoiceNotePlayer({ note, onRemove }: IVoiceNotePlayerProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();

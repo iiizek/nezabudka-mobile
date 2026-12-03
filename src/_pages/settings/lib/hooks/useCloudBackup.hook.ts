@@ -1,76 +1,49 @@
-import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { formatBackupInfo, restoreBackup, saveBackup, signOut } from '@/features/cloud-backup';
 import { i18n } from '@/shared/i18n';
+import { confirmAction } from '@/shared/lib/confirm-action';
+import { useOperation } from '@/shared/lib/useOperation.hook';
 
-export type BackupOperation = 'save' | 'restore';
-
-function ask(title: string, message: string, confirmLabel: string): Promise<boolean> {
-	return new Promise((resolve) => {
-		Alert.alert(
-			title,
-			message,
-			[
-				{ text: i18n.t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
-				{ text: confirmLabel, onPress: () => resolve(true) },
-			],
-			{ cancelable: true, onDismiss: () => resolve(false) }
-		);
-	});
-}
-
-/** Запускает сохранение, восстановление и выход с окнами подтверждения и итоговыми сообщениями. */
+/** Выполняет действия острова «Облачная копия» и сообщает, чем они закончились. */
 export function useCloudBackup() {
-	const running = useRef(false);
-	const [operation, setOperation] = useState<BackupOperation | null>(null);
-
-	async function run(kind: BackupOperation, action: () => Promise<void>) {
-		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
-		if (running.current) return;
-
-		running.current = true;
-		setOperation(kind);
-
-		try {
-			await action();
-		} finally {
-			running.current = false;
-			setOperation(null);
-		}
-	}
+	const { operation, run } = useOperation<'save' | 'restore'>();
 
 	const save = () =>
 		run('save', async () => {
 			const result = await saveBackup(() =>
-				ask(i18n.t('cloud.saveEmptyTitle'), i18n.t('cloud.saveEmptyMessage'), i18n.t('cloud.save'))
+				confirmAction({
+					title: i18n.t('cloud.saveEmptyTitle'),
+					message: i18n.t('cloud.saveEmptyMessage'),
+					action: i18n.t('cloud.save'),
+					destructive: false,
+				})
 			);
 
-			if (result.kind === 'saved') {
-				Alert.alert(i18n.t('cloud.saved'), formatBackupInfo(result.info));
-			} else if (result.kind === 'offline' || result.kind === 'error') {
-				Alert.alert(i18n.t('cloud.notSaved'), result.message);
-			}
+			if (result.kind === 'saved') Alert.alert(i18n.t('cloud.saved'), formatBackupInfo(result.info));
+			else if (result.kind === 'error') Alert.alert(i18n.t('cloud.notSaved'), result.message);
 		});
 
 	const restore = () =>
 		run('restore', async () => {
 			const result = await restoreBackup((info) =>
-				ask(
-					i18n.t('cloud.restoreTitle'),
-					i18n.t('cloud.restoreMessage', { info: formatBackupInfo(info) }),
-					i18n.t('cloud.restore')
-				)
+				confirmAction({
+					title: i18n.t('cloud.restoreTitle'),
+					message: i18n.t('cloud.restoreMessage', { info: formatBackupInfo(info) }),
+					action: i18n.t('cloud.restore'),
+					destructive: false,
+				})
 			);
 
-			if (result.kind === 'restored') {
-				Alert.alert(i18n.t('cloud.restored'), i18n.t('cloud.restoredMessage'));
-			} else if (result.kind === 'none') {
-				Alert.alert(i18n.t('cloud.noBackupTitle'), i18n.t('cloud.noBackupMessage'));
-			} else if (result.kind === 'corrupt') {
-				Alert.alert(i18n.t('cloud.notRestored'), i18n.t('cloud.corrupt'));
-			} else if (result.kind === 'offline' || result.kind === 'error') {
-				Alert.alert(i18n.t('cloud.notRestored'), result.message);
+			switch (result.kind) {
+				case 'restored':
+					return Alert.alert(i18n.t('cloud.restored'), i18n.t('cloud.restoredMessage'));
+				case 'none':
+					return Alert.alert(i18n.t('cloud.noBackupTitle'), i18n.t('cloud.noBackupMessage'));
+				case 'corrupt':
+					return Alert.alert(i18n.t('cloud.notRestored'), i18n.t('cloud.corrupt'));
+				case 'error':
+					return Alert.alert(i18n.t('cloud.notRestored'), result.message);
 			}
 		});
 

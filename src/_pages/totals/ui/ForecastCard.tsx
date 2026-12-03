@@ -10,17 +10,13 @@ import { ForecastBar } from './ForecastBar';
 import { RateHint } from './RateHint';
 
 interface IForecastCardProps {
-	/** Прогноз по месяцам; `null`, если для платежа нет курса. */
+	/** `null`, если для какой-то валюты нет курса. */
 	forecast: IForecastMonth[] | null;
-	/** Курсы уже запрашивались: до этого подсказку «нужен курс» не показываем. */
-	ready: boolean;
+	/** Пока курсы загружаются, подсказку об их отсутствии показывать рано. */
+	ratesLoaded: boolean;
 }
 
-/** Остров «Следующие 6 месяцев»: столбики в тысячах рублей. */
-export function ForecastCard({ forecast, ready }: IForecastCardProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
+export function ForecastCard({ forecast, ratesLoaded }: IForecastCardProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const max = forecast ? Math.max(...forecast.map((item) => item.rub)) : 0;
@@ -35,7 +31,7 @@ export function ForecastCard({ forecast, ready }: IForecastCardProps) {
 					{t('totals.forecastUnit')}
 				</AppText>
 			</View>
-			{forecast ? (
+			{forecast && (
 				<View style={styles.bars}>
 					{forecast.map((item, index) => (
 						<ForecastBar
@@ -47,9 +43,8 @@ export function ForecastCard({ forecast, ready }: IForecastCardProps) {
 						/>
 					))}
 				</View>
-			) : (
-				ready && <RateHint />
 			)}
+			{!forecast && ratesLoaded && <RateHint />}
 		</Island>
 	);
 }

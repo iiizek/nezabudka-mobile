@@ -11,16 +11,16 @@ export interface ISegmentOption<T extends string | number> {
 }
 
 interface ISegmentedControlProps<T extends string | number> {
-	/** Название группы для экранного диктора. */
+	/** Название для экранного диктора. */
 	label: string;
 	options: ISegmentOption<T>[];
 	value: T;
 	onChange: (value: T) => void;
-	/** Ширина по содержимому вместо растяжения на всю строку; для переключателя рядом с полем. */
+	/** Не растягивает переключатель на всю строку, чтобы он встал рядом с полем. */
 	compact?: boolean;
 }
 
-/** Сегментный переключатель: ровно один вариант выбран, повторное нажатие выбор не снимает. */
+/** Переключатель, в котором всегда выбран ровно один вариант. */
 export function SegmentedControl<T extends string | number>({
 	label,
 	options,
@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string | number>({
 						key={option.value}
 						role='radio'
 						accessibilityLabel={option.accessibilityLabel ?? option.label}
-						accessibilityState={{ checked: selected }}
+						aria-checked={selected}
 						onPress={() => onChange(option.value)}
 						style={[styles.option, compact && styles.compactOption, selected && styles.active]}
 					>

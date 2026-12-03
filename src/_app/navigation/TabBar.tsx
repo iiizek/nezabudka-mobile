@@ -5,7 +5,6 @@ import { createStyles, useTheme } from '@/shared/ui/theme';
 
 import { TabBarItem } from './TabBarItem';
 
-/** Нижняя панель разделов по макету: иконка и подпись, текущий раздел на тёмной плашке. */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
 	const theme = useTheme();
 	const styles = useStyles();

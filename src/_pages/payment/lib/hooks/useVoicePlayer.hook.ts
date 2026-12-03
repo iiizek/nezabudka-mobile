@@ -3,7 +3,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 
 import type { IVoiceNote } from '@/features/voice-notes';
 
-/** Воспроизводит заметку: пуск, пауза, возврат в начало после конца; позиция и ошибка берутся из состояния плеера. */
+/** Воспроизводит заметку: доигранная до конца запись начинается сначала. */
 export function useVoicePlayer(note: IVoiceNote) {
 	const player = useAudioPlayer(note.uri);
 	const status = useAudioPlayerStatus(player);
@@ -36,7 +36,7 @@ export function useVoicePlayer(note: IVoiceNote) {
 		playing: status.playing,
 		positionMs,
 		progress: note.durationMs > 0 ? positionMs / note.durationMs : 0,
-		failed: failed || status.error != null,
+		failed: failed || Boolean(status.error),
 		toggle,
 	};
 }

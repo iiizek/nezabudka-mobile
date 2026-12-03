@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Island } from '@/shared/ui/island';
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
+// Центры пяти лепестков незабудки.
 const PETALS = [
 	{ cx: 12, cy: 7.2 },
 	{ cx: 16.57, cy: 10.52 },
@@ -17,12 +18,11 @@ const PETALS = [
 	{ cx: 7.43, cy: 10.52 },
 ];
 
-/** Остров пустого списка: знак-незабудка, подсказка и кнопки «Добавить платёж» и «Заполнить демо-данными». */
 export function PaymentsEmpty() {
 	const { t } = useTranslation();
 	const styles = useStyles();
 	const theme = useTheme();
-	const loadDemoPayments = usePaymentStore((state) => state.loadDemoPayments);
+	const loadDemoPayments = usePaymentStore((s) => s.loadDemoPayments);
 
 	return (
 		<Island style={styles.root}>

@@ -3,37 +3,43 @@ import { ActivityIndicator, Pressable, type PressableProps } from 'react-native'
 import { AppText } from '../app-text';
 import { createStyles, useTheme } from '../theme';
 
+/** Фон и подпись каждого вида: подпись должна читаться на своём фоне. */
+const variantColors = {
+	primary: { background: 'primary', label: 'onPrimary' },
+	secondary: { background: 'hover', label: 'ink' },
+	danger: { background: 'overdue', label: 'onOverdue' },
+} as const;
+
 interface IButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 	label: string;
-	/** `secondary` — второстепенное действие рядом с основным. */
-	variant?: 'primary' | 'secondary';
+	variant?: keyof typeof variantColors;
 	/** Показывает индикатор вместо подписи и не принимает нажатия. */
 	loading?: boolean;
 }
 
-/** Основная кнопка: голубой фон, чёрная подпись. Работает внутри `Link asChild`; стиль ссылки не перекрывает стиль кнопки. */
 export function Button({ label, variant = 'primary', loading = false, disabled, ...props }: IButtonProps) {
 	const theme = useTheme();
 	const styles = useStyles();
-	const inkColor = variant === 'secondary' ? theme.colors.ink : theme.colors.onPrimary;
+	const colors = variantColors[variant];
 
 	return (
 		<Pressable
 			accessibilityRole='button'
 			accessibilityLabel={label}
+			// Link asChild передаёт кнопке свой style, поэтому её собственный style стоит ниже.
 			{...props}
 			disabled={disabled || loading}
 			accessibilityState={{ disabled: disabled || loading, busy: loading }}
 			style={({ pressed }) => [
 				styles.button,
-				variant === 'secondary' && styles.secondary,
+				{ backgroundColor: theme.colors[colors.background] },
 				pressed && styles.pressed,
 			]}
 		>
 			{loading ? (
-				<ActivityIndicator color={inkColor} />
+				<ActivityIndicator color={theme.colors[colors.label]} />
 			) : (
-				<AppText variant='button' color={variant === 'secondary' ? 'ink' : 'onPrimary'}>
+				<AppText variant='button' color={colors.label}>
 					{label}
 				</AppText>
 			)}
@@ -48,10 +54,6 @@ const useStyles = createStyles((t) => ({
 		alignItems: 'center',
 		paddingHorizontal: t.space.lg,
 		borderRadius: t.radius.button,
-		backgroundColor: t.colors.primary,
-	},
-	secondary: {
-		backgroundColor: t.colors.hover,
 	},
 	pressed: {
 		opacity: t.opacity.pressed,

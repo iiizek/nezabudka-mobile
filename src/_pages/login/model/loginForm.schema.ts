@@ -5,8 +5,6 @@ export const loginFormSchema = z.object({
 	password: z.string().min(1, 'errors.passwordRequired').min(6, 'errors.passwordShort'),
 });
 
-/** Значения полей формы входа. */
 export type LoginFormInput = z.input<typeof loginFormSchema>;
 
-/** Проверенные значения: email без пробелов по краям. */
 export type LoginFormValues = z.output<typeof loginFormSchema>;

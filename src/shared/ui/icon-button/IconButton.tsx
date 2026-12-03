@@ -5,14 +5,12 @@ import { createStyles, type ThemeColors, useTheme } from '../theme';
 
 interface IIconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 	icon: IconComponent;
-	/** Подпись для экранного диктора: у кнопки нет видимого текста. */
+	/** Обязательна: видимого текста у кнопки нет. */
 	accessibilityLabel: string;
-	/** Вид: основная (голубой фон) или без фона. */
 	variant?: 'primary' | 'plain';
 	color?: keyof ThemeColors;
 }
 
-/** Кнопка с одной иконкой и областью нажатия не меньше 44×44. */
 export function IconButton({ icon, variant = 'plain', color, ...props }: IIconButtonProps) {
 	const theme = useTheme();
 	const styles = useStyles();

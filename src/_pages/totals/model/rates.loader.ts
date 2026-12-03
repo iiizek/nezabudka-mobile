@@ -1,41 +1,43 @@
-import type { ICbrRates } from '@/shared/api/rates.api';
+import { fetchCbrRates, type ICbrRates } from '@/shared/api/rates.api';
+import { openDatabase } from '@/shared/db/database';
 
-export type RatesSource = 'network' | 'cache' | 'none';
+import { loadRates, saveRates } from '../api/rates.repository';
 
 export interface IRatesResult {
 	rates: ICbrRates | null;
-	source: RatesSource;
+	source: 'network' | 'cache' | 'none';
 }
 
-export interface IRatesLoaderDeps {
-	fetchRates: () => Promise<ICbrRates>;
-	readCache: () => Promise<ICbrRates | null>;
-	writeCache: (rates: ICbrRates) => Promise<void>;
-}
-
-/** Получает курсы по сети и сохраняет их; при сбое сети берёт сохранённые, при их отсутствии возвращает `none`. */
-export async function resolveRates({ fetchRates, readCache, writeCache }: IRatesLoaderDeps): Promise<IRatesResult> {
+async function saveToCache(rates: ICbrRates) {
 	try {
-		const rates = await fetchRates();
+		await saveRates(await openDatabase(), rates);
+	} catch (error) {
+		console.warn('Не удалось сохранить курсы ЦБ', error);
+	}
+}
 
-		try {
-			await writeCache(rates);
-		} catch (error) {
-			console.warn('Не удалось сохранить курсы ЦБ', error);
-		}
+async function loadFromCache(): Promise<ICbrRates | null> {
+	try {
+		return await loadRates(await openDatabase());
+	} catch (error) {
+		console.warn('Не удалось прочитать сохранённые курсы ЦБ', error);
+
+		return null;
+	}
+}
+
+/** Получает курсы из сети и сохраняет их, а без сети берёт сохранённые. */
+export async function resolveRates(): Promise<IRatesResult> {
+	try {
+		const rates = await fetchCbrRates();
+		await saveToCache(rates);
 
 		return { rates, source: 'network' };
 	} catch (error) {
 		console.warn('Не удалось получить курсы ЦБ', error);
 	}
 
-	try {
-		const cached = await readCache();
+	const cached = await loadFromCache();
 
-		if (cached) return { rates: cached, source: 'cache' };
-	} catch (error) {
-		console.warn('Не удалось прочитать сохранённые курсы ЦБ', error);
-	}
-
-	return { rates: null, source: 'none' };
+	return { rates: cached, source: cached ? 'cache' : 'none' };
 }

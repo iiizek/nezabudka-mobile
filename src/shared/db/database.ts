@@ -13,7 +13,7 @@ async function open(): Promise<SQLiteDatabase> {
 	return db;
 }
 
-/** Открывает базу приложения один раз и применяет недостающие миграции; после ошибки следующий вызов пробует снова. */
+/** Открывает базу и обновляет её схему; все вызовы получают одно подключение. */
 export function openDatabase(): Promise<SQLiteDatabase> {
 	opening ??= open().catch((error: unknown) => {
 		opening = null;

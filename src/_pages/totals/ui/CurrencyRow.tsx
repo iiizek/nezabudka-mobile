@@ -1,23 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useTranslation } from '@/shared/i18n';
+import { formatMoney } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
-import { formatConversion, formatCurrencyAmount, type ICurrencyRow } from '../lib/totals.utils';
+import { formatConversion, type ICurrencyRow } from '../lib/totals.utils';
 
 interface ICurrencyRowProps {
 	row: ICurrencyRow;
 }
 
-/** Строка валюты в итоге месяца: код, сумма и пересчёт в рубли. */
 export function CurrencyRow({ row }: ICurrencyRowProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const styles = useStyles();
-	useTranslation();
-	const amount = formatCurrencyAmount(row.amount, row.currency, row.hasPayments);
 
 	return (
 		<View style={styles.row}>
@@ -25,7 +19,7 @@ export function CurrencyRow({ row }: ICurrencyRowProps) {
 				{row.currency}
 			</AppText>
 			<AppText variant='cardTitle' color={row.hasPayments ? 'ink' : 'ink4'} style={styles.amount}>
-				{amount}
+				{formatMoney(row.amount, row.currency, { whole: !row.hasPayments })}
 			</AppText>
 			<AppText variant='caption' color='ink3' style={styles.conversion}>
 				{formatConversion(row)}

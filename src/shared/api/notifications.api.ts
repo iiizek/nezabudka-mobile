@@ -1,116 +1,80 @@
 import { Platform } from 'react-native';
+import {
+	AndroidImportance,
+	cancelAllScheduledNotificationsAsync,
+	getPermissionsAsync,
+	requestPermissionsAsync,
+	SchedulableTriggerInputTypes,
+	scheduleNotificationAsync,
+	setNotificationChannelAsync,
+	setNotificationHandler,
+} from 'expo-notifications';
 
 import { i18n } from '@/shared/i18n';
 
-type NotificationsModule = typeof import('expo-notifications');
-
-/** Содержимое уведомления. */
-export interface INotificationContent {
+interface INotificationContent {
 	title: string;
 	body: string;
 }
 
-const channelId = 'payments';
+const CHANNEL_ID = 'payments';
 
-let notificationsModule: NotificationsModule | null | undefined;
-let channelReady: Promise<unknown> = Promise.resolve();
+/** Сообщает, есть ли уведомления на этой платформе: в вебе их нет. */
+export function isNotificationsAvailable(): boolean {
+	return Platform.OS !== 'web';
+}
 
-// Подключение отложено и защищено: сборка без нативного модуля не должна падать при запуске.
-// Обработчик и канал задаются при первой загрузке: без обработчика уведомление не видно при открытом приложении,
-// без канала на Android 13+ не появится системный запрос разрешения.
-function loadModule(): NotificationsModule | null {
-	if (notificationsModule !== undefined) return notificationsModule;
+/** Включает показ уведомлений при открытом приложении и создаёт канал, без которого Android их не покажет. */
+export async function setupNotifications() {
+	if (!isNotificationsAvailable()) return;
 
-	try {
-		if (Platform.OS === 'web') {
-			notificationsModule = null;
-
-			return null;
-		}
-
-		// eslint-disable-next-line @typescript-eslint/no-require-imports
-		const loaded = require('expo-notifications') as NotificationsModule;
-
-		loaded.setNotificationHandler({
-			handleNotification: async () => ({
+	setNotificationHandler({
+		handleNotification: () =>
+			Promise.resolve({
 				shouldShowBanner: true,
 				shouldShowList: true,
 				shouldPlaySound: false,
 				shouldSetBadge: false,
 			}),
-		});
+	});
 
-		if (Platform.OS === 'android') {
-			channelReady = loaded
-				.setNotificationChannelAsync(channelId, {
-					name: i18n.t('notifications.channel'),
-					importance: loaded.AndroidImportance.DEFAULT,
-				})
-				.catch(() => undefined);
-		}
-
-		notificationsModule = loaded;
-	} catch {
-		notificationsModule = null;
-	}
-
-	return notificationsModule;
+	await setNotificationChannelAsync(CHANNEL_ID, {
+		name: i18n.t('notifications.channel'),
+		importance: AndroidImportance.DEFAULT,
+	});
 }
 
-function requireModule(): NotificationsModule {
-	const notifications = loadModule();
-
-	if (!notifications) throw new Error('Модуль уведомлений недоступен в этой сборке');
-
-	return notifications;
+/** Сообщает, разрешены ли уведомления, не показывая запрос. */
+export async function hasNotificationAccess(): Promise<boolean> {
+	return (await getPermissionsAsync()).granted;
 }
 
-/** Сообщает, есть ли в запущенной сборке модуль уведомлений. */
-export function isNotificationsAvailable(): boolean {
-	return loadModule() !== null;
-}
-
-/** Сообщает, выдано ли разрешение на уведомления, не показывая запрос. */
-export async function getNotificationAccess(): Promise<boolean> {
-	const notifications = requireModule();
-	await channelReady;
-
-	return (await notifications.getPermissionsAsync()).granted;
-}
-
-/** Просит разрешение на уведомления, если оно ещё не выдано; возвращает, выдано ли оно. */
+/** Просит разрешение на уведомления; если оно уже выдано, окно не показывается. */
 export async function requestNotificationAccess(): Promise<boolean> {
-	const notifications = requireModule();
-	await channelReady;
-
-	if ((await notifications.getPermissionsAsync()).granted) return true;
-
-	return (await notifications.requestPermissionsAsync()).granted;
+	return (await requestPermissionsAsync()).granted;
 }
 
-/** Ставит уведомление на указанный момент и возвращает его идентификатор. */
-export async function scheduleAt(content: INotificationContent, date: Date): Promise<string> {
-	const notifications = requireModule();
-	await channelReady;
-
-	return notifications.scheduleNotificationAsync({
+/** Планирует уведомление на указанный момент. */
+export async function scheduleAt(content: INotificationContent, date: Date) {
+	await scheduleNotificationAsync({
 		content,
-		trigger: { type: notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
+		trigger: { type: SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
 	});
 }
 
 /** Отменяет все запланированные уведомления приложения. */
-export async function cancelAll(): Promise<void> {
-	await requireModule().cancelAllScheduledNotificationsAsync();
+export async function cancelAll() {
+	await cancelAllScheduledNotificationsAsync();
 }
 
 /** Показывает уведомление через секунду. */
-export async function showNow(content: INotificationContent): Promise<void> {
-	const notifications = requireModule();
-	await channelReady;
-
-	await notifications.scheduleNotificationAsync({
+export async function showNow(content: INotificationContent) {
+	await scheduleNotificationAsync({
 		content,
-		trigger: { type: notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId },
+		trigger: {
+			type: SchedulableTriggerInputTypes.TIME_INTERVAL,
+			seconds: 1,
+			channelId: CHANNEL_ID,
+		},
 	});
 }

@@ -8,7 +8,6 @@ interface IPaymentsSectionHeaderProps {
 	sum: string;
 }
 
-/** Заголовок секции списка: месяц слева, сумма платежей по валютам справа. */
 export function PaymentsSectionHeader({ title, sum }: IPaymentsSectionHeaderProps) {
 	const styles = useStyles();
 

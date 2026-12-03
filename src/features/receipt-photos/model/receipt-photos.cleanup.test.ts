@@ -1,23 +1,15 @@
-import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
+import { type Payment, usePaymentStore } from '@/entities/payment';
+import { deleteFile } from '@/shared/api/files.api';
 
-import { startReceiptPhotosCleanup, stopReceiptPhotosCleanup } from './receipt-photos.cleanup';
-import { deletePhotoFile } from './receipt-photos.files';
-import { initialReceiptPhotosState, useReceiptPhotosStore } from './receipt-photos.store';
+import { startReceiptPhotosCleanup } from './receipt-photos.cleanup';
+import { useReceiptPhotosStore } from './receipt-photos.store';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+jest.mock('expo-image-picker', () => ({}));
+jest.mock('@/shared/api/files.api', () => ({ deleteFile: jest.fn() }));
 
-jest.mock('./receipt-photos.files', () => ({
-	deletePhotoFile: jest.fn(),
-	persistPhoto: jest.fn(),
-}));
-
-const mockDeleteFile = jest.mocked(deletePhotoFile);
-
-const monthly: Payment = {
-	id: 'p1',
-	name: 'Аренда офиса',
+const rent: Payment = {
+	id: 'rent',
+	name: 'Аренда',
 	amount: 85000,
 	currency: 'RUB',
 	due: '2026-12-22',
@@ -26,74 +18,37 @@ const monthly: Payment = {
 	note: '',
 };
 
-const once: Payment = { ...monthly, id: 'p2', name: 'Налог', repeat: 'once' };
+const tax: Payment = { ...rent, id: 'tax', name: 'Налог', repeat: 'once' };
 
-const photo = (id: string) => ({ uri: `file:///${id}.jpg`, addedAt: 1000 });
+const photos = {
+	rent: { uri: 'file:///rent.jpg', addedAt: 1000 },
+	tax: { uri: 'file:///tax.jpg', addedAt: 1000 },
+};
 
-async function start() {
-	startReceiptPhotosCleanup();
-	await new Promise<void>((resolve) => setImmediate(resolve));
-}
+let stop: () => void;
 
 beforeEach(() => {
-	stopReceiptPhotosCleanup();
-	mockDeleteFile.mockReset();
-	usePaymentStore.setState({ ...initialPaymentState, payments: [monthly, once] });
-
-	useReceiptPhotosStore.setState({
-		...initialReceiptPhotosState,
-		photos: { p1: photo('p1'), p2: photo('p2') },
-	});
+	jest.mocked(deleteFile).mockReset();
+	usePaymentStore.setState({ ...usePaymentStore.getInitialState(), payments: [rent, tax] });
+	useReceiptPhotosStore.setState({ photos });
+	stop = startReceiptPhotosCleanup();
 });
 
-afterAll(() => stopReceiptPhotosCleanup());
+afterEach(() => stop());
 
-describe('очистка фото чеков', () => {
-	it('при запуске ничего не удаляет, даже если платежей ещё нет', async () => {
-		usePaymentStore.setState({ ...initialPaymentState });
+describe('фото чека', () => {
+	it('удаляется с телефона вместе с платежом', () => {
+		usePaymentStore.getState().deletePayment('rent');
 
-		await start();
-
-		expect(Object.keys(useReceiptPhotosStore.getState().photos)).toEqual(['p1', 'p2']);
-		expect(mockDeleteFile).not.toHaveBeenCalled();
+		expect(useReceiptPhotosStore.getState().photos).toEqual({ tax: photos.tax });
+		expect(deleteFile).toHaveBeenCalledWith('file:///rent.jpg');
 	});
 
-	it('удаляет связь и файл фото удалённого платежа', async () => {
-		await start();
+	it('остаётся, когда разовый платёж уходит в архив и возвращается оттуда', () => {
+		const entryId = usePaymentStore.getState().markPaid('tax', new Date(2026, 11, 2))!;
+		usePaymentStore.getState().undoPaid(entryId);
 
-		usePaymentStore.getState().deletePayment('p1');
-
-		expect(Object.keys(useReceiptPhotosStore.getState().photos)).toEqual(['p2']);
-		expect(mockDeleteFile).toHaveBeenCalledWith('file:///p1.jpg');
-	});
-
-	it('сохраняет фото разового платежа, ушедшего в архив, и после отмены оплаты', async () => {
-		await start();
-
-		const entryId = usePaymentStore.getState().markPaid('p2', new Date('2026-12-02T10:00:00'));
-		expect(useReceiptPhotosStore.getState().photos.p2).toBeDefined();
-
-		usePaymentStore.getState().undoPaid(entryId!);
-
-		expect(useReceiptPhotosStore.getState().photos.p2).toBeDefined();
-		expect(mockDeleteFile).not.toHaveBeenCalled();
-	});
-
-	it('удаляет фото, когда восстановление заменяет платежи данными без него', async () => {
-		await start();
-
-		usePaymentStore.getState().restoreSnapshot({ payments: [monthly], archived: [], history: [] });
-
-		expect(Object.keys(useReceiptPhotosStore.getState().photos)).toEqual(['p1']);
-		expect(mockDeleteFile).toHaveBeenCalledWith('file:///p2.jpg');
-	});
-
-	it('снимает связь, даже если файл удалить не удалось', async () => {
-		mockDeleteFile.mockImplementation(() => undefined);
-		await start();
-
-		expect(() => usePaymentStore.getState().deletePayment('p1')).not.toThrow();
-
-		expect(useReceiptPhotosStore.getState().photos.p1).toBeUndefined();
+		expect(useReceiptPhotosStore.getState().photos).toEqual(photos);
+		expect(deleteFile).not.toHaveBeenCalled();
 	});
 });

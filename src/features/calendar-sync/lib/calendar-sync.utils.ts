@@ -1,30 +1,27 @@
 import type { Payment } from '@/entities/payment';
 import type { ICalendarEventDetails, IWritableCalendar } from '@/shared/api/calendar.api';
+import { formatMoney } from '@/shared/i18n';
 
-const MINUTES_PER_DAY = 1440;
+const MINUTES_PER_DAY = 24 * 60;
 
-/** Связь платежа с событием: идентификатор события и подпись платежа на момент записи. */
+/** Событие, созданное для платежа. */
 export interface IEventLink {
 	eventId: string;
+	/** Подпись платежа на момент записи события, см. `getEventSignature`. */
 	signature: string;
 }
 
-export type EventChange = { kind: 'remove' | 'update'; paymentId: string };
-
-/** Строит подпись из полей платежа, которые попадают в событие; по ней видно, что событие устарело. */
+/** Собирает подпись из полей, которые попадают в событие: если она изменилась, событие пора обновить. */
 export function getEventSignature(payment: Payment): string {
 	const { name, amount, currency, due, remindDays, note } = payment;
 
 	return JSON.stringify([name, amount, currency, due, remindDays, note]);
 }
 
-/** Строит поля события на весь день срока: начало в полночь UTC, конец в полночь следующего дня. */
-export function buildEventDetails(
-	payment: Payment,
-	formatAmount: (amount: number, currency: string) => string
-): ICalendarEventDetails {
+/** Строит событие на весь день срока; такие события календарь хранит по UTC. */
+export function buildEventDetails(payment: Payment): ICalendarEventDetails {
 	const [year, month, day] = payment.due.split('-').map(Number);
-	const amount = formatAmount(payment.amount, payment.currency);
+	const amount = formatMoney(payment.amount, payment.currency);
 
 	return {
 		title: payment.name,
@@ -37,39 +34,17 @@ export function buildEventDetails(
 	};
 }
 
-/** Выбирает календарь по умолчанию: основной не локальный, иначе первый доступный для записи. */
-export function pickDefaultCalendar(calendars: IWritableCalendar[]): IWritableCalendar | null {
-	return calendars.find((item) => item.isPrimary && !item.isLocalAccount) ?? calendars[0] ?? null;
-}
-
-/** Возвращает сохранённый календарь, если он ещё есть на телефоне, иначе календарь по умолчанию. */
+/** Выбирает календарь: сохранённый, иначе основной календарь аккаунта, иначе первый доступный. */
 export function resolveCalendar(savedId: string | null, calendars: IWritableCalendar[]): IWritableCalendar | null {
-	return calendars.find((item) => item.id === savedId) ?? pickDefaultCalendar(calendars);
+	return (
+		calendars.find((item) => item.id === savedId) ??
+		calendars.find((item) => item.isPrimary && !item.isLocalAccount) ??
+		calendars[0] ??
+		null
+	);
 }
 
-/**
- * Решает, что сделать с событиями при смене списка платежей. Платёж, которого нет в `next` и не было в `prev`,
- * не считается удалённым: так пустой стор при запуске не стирает события.
- */
-export function planEventChanges(prev: Payment[], next: Payment[], events: Record<string, IEventLink>): EventChange[] {
-	const prevIds = new Set(prev.map((payment) => payment.id));
-	const nextById = new Map(next.map((payment) => [payment.id, payment]));
-	const changes: EventChange[] = [];
-
-	for (const [paymentId, link] of Object.entries(events)) {
-		const payment = nextById.get(paymentId);
-
-		if (payment) {
-			if (getEventSignature(payment) !== link.signature) changes.push({ kind: 'update', paymentId });
-		} else if (prevIds.has(paymentId)) {
-			changes.push({ kind: 'remove', paymentId });
-		}
-	}
-
-	return changes;
-}
-
-/** Считает активные платежи и те из них, у которых есть событие. */
-export function countCalendarEvents(payments: Payment[], events: Record<string, IEventLink>) {
-	return { linked: payments.filter((payment) => events[payment.id]).length, total: payments.length };
+/** Считает платежи, для которых создано событие. */
+export function countLinkedPayments(payments: Payment[], events: Record<string, IEventLink>): number {
+	return payments.filter((payment) => events[payment.id]).length;
 }

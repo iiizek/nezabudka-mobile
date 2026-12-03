@@ -1,12 +1,8 @@
 import type { ThemeMode } from '../model/settings.types';
 
-export type ColorSchemeName = 'light' | 'dark';
+/** Определяет схему оформления: в режиме «Авто» она следует за телефоном. */
+export function resolveScheme(mode: ThemeMode, systemScheme: string | null | undefined): 'light' | 'dark' {
+	if (mode !== 'auto') return mode;
 
-/** Выбирает схему оформления по режиму и системной схеме; без системной в «Авто» берётся светлая. */
-export function resolveScheme(mode: ThemeMode, systemScheme: ColorSchemeName | null | undefined): ColorSchemeName {
-	if (mode === 'auto') {
-		return systemScheme === 'dark' ? 'dark' : 'light';
-	}
-
-	return mode;
+	return systemScheme === 'dark' ? 'dark' : 'light';
 }

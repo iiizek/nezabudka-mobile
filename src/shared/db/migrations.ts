@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 export type MigratableDatabase = Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync' | 'withTransactionAsync'>;
 
-/** Миграции по порядку: индекс плюс один равен версии схемы. Применённые миграции не правят, а добавляют новые. */
+/** Изменения схемы по порядку. Уже выпущенные не правят: на телефонах они применены, поэтому добавляют новые. */
 export const migrations: readonly string[] = [
 	`CREATE TABLE payments (
 		id TEXT PRIMARY KEY NOT NULL,
@@ -31,7 +31,7 @@ export const migrations: readonly string[] = [
 	);`,
 ];
 
-/** Применяет недостающие миграции по порядку, каждую вместе с обновлением `user_version`. */
+/** Применяет миграции, которых ещё не было; номер последней SQLite хранит в `user_version`. */
 export async function runMigrations(db: MigratableDatabase, list: readonly string[] = migrations) {
 	const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
 	const current = row?.user_version ?? 0;

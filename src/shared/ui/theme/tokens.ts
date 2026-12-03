@@ -3,7 +3,6 @@ import type { TextStyle } from 'react-native';
 const lightColors = {
 	canvas: '#f4f4f4',
 	island: '#ffffff',
-	raised: '#ffffff',
 	inset: '#f4f4f4',
 	hover: '#efefef',
 	segTrack: 'rgba(0, 0, 0, 0.08)',
@@ -17,7 +16,6 @@ const lightColors = {
 	primary: '#4cc6f1',
 	onPrimary: '#000000',
 	accentSoft: '#d2f3ff',
-	onAccentSoft: '#000000',
 	focus: '#006e8c',
 	navActive: '#000000',
 	onNavActive: '#ffffff',
@@ -34,7 +32,6 @@ const lightColors = {
 	onLater: '#000000',
 	tooltip: '#182d48',
 	onTooltip: '#ffffff',
-	scrim: 'rgba(0, 0, 0, 0.4)',
 	heroStart: '#4cc6f1',
 	heroMid: '#81dcff',
 	heroEnd: '#d2f3ff',
@@ -42,13 +39,12 @@ const lightColors = {
 	heroInk2: 'rgba(0, 0, 0, 0.66)',
 };
 
-/** Цветовые роли схемы оформления; у светлой и тёмной схем один и тот же набор ролей. */
+/** У светлой и тёмной темы один набор цветов, различаются только значения. */
 export type ThemeColors = typeof lightColors;
 
 const darkColors: ThemeColors = {
 	canvas: '#232323',
 	island: '#0d0d0d',
-	raised: '#262626',
 	inset: '#000000',
 	hover: '#262626',
 	segTrack: 'rgba(0, 0, 0, 0.35)',
@@ -62,7 +58,6 @@ const darkColors: ThemeColors = {
 	primary: '#4cc6f1',
 	onPrimary: '#000000',
 	accentSoft: '#10303b',
-	onAccentSoft: '#4cc6f1',
 	focus: '#4cc6f1',
 	navActive: '#f4f4f4',
 	onNavActive: '#000000',
@@ -79,7 +74,6 @@ const darkColors: ThemeColors = {
 	onLater: '#f4f4f4',
 	tooltip: '#182d48',
 	onTooltip: '#ffffff',
-	scrim: 'rgba(0, 0, 0, 0.6)',
 	heroStart: '#025066',
 	heroMid: '#10303b',
 	heroEnd: '#0d0d0d',
@@ -89,7 +83,7 @@ const darkColors: ThemeColors = {
 
 const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 
-const radius = { field: 9, button: 12, island: 14, sheet: 18 };
+const radius = { field: 9, button: 12, island: 14 };
 
 const opacity = { pressed: 0.85 };
 
@@ -97,7 +91,7 @@ const opacity = { pressed: 0.85 };
 const border = { ring: 2, card: 1.5 };
 
 /** Длительности анимаций в миллисекундах. */
-const duration = { fast: 150, base: 300, slow: 700 };
+const duration = { base: 300, slow: 700 };
 
 const size = {
 	chartBar: 112,
@@ -111,13 +105,12 @@ const size = {
 	tab: 56,
 };
 
-/** Семейства шрифтов по начертаниям: Android не выбирает начертание подключённого шрифта по `fontWeight`. */
+/** Каждое начертание — отдельный шрифт, потому что Android не находит его по `fontWeight`. */
 export const fontFamily = {
 	exo700: 'Exo2_700Bold',
 	exo800: 'Exo2_800ExtraBold',
 	exo900: 'Exo2_900Black',
 	inter400: 'Inter_400Regular',
-	inter500: 'Inter_500Medium',
 	inter600: 'Inter_600SemiBold',
 	inter700: 'Inter_700Bold',
 };
@@ -142,12 +135,10 @@ const typography = {
 	tabLabel: { fontFamily: fontFamily.inter600, fontSize: 12, lineHeight: 16 },
 } satisfies Record<string, TextStyle>;
 
-/** Роли типографики, которые можно передать в `AppText`. */
 export type TypographyVariant = keyof typeof typography;
 
 const shared = { space, radius, size, opacity, border, duration, typography };
 
-/** Значения оформления одной схемы: цвета, отступы, радиусы, размеры и типографика. */
 export interface Theme {
 	scheme: 'light' | 'dark';
 	colors: ThemeColors;

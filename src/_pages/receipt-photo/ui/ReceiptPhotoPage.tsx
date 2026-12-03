@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { useReceiptPhotoActions, useReceiptPhotosStore } from '@/features/receipt-photos';
 import { usePaymentStore } from '@/entities/payment';
@@ -11,24 +11,23 @@ import { Button } from '@/shared/ui/button';
 import { Island } from '@/shared/ui/island';
 import { createStyles } from '@/shared/ui/theme';
 
-/** Экран «Фото чека»: фото целиком, время добавления, пересъёмка и удаление. */
 export function ReceiptPhotoPage() {
-	// formatDateTime читает язык в момент вызова и не подписан на его смену.
-	'use no memo';
-
 	const { paymentId = '' } = useLocalSearchParams<{ paymentId: string }>();
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const router = useRouter();
 
 	const name = usePaymentStore(
-		(state) => [...state.payments, ...state.archived].find((item) => item.id === paymentId)?.name ?? ''
+		(s) => [...s.payments, ...s.archived].find((item) => item.id === paymentId)?.name ?? ''
 	);
 
-	const photo = useReceiptPhotosStore((state) => state.photos[paymentId]);
-	const { busy, take, remove } = useReceiptPhotoActions(paymentId, () => router.back());
+	const photo = useReceiptPhotosStore((s) => s.photos[paymentId]);
+	const { busy, take, remove } = useReceiptPhotoActions(paymentId);
 	const [failedUri, setFailedUri] = useState<string | null>(null);
 	const loadFailed = photo !== undefined && failedUri === photo.uri;
+
+	async function removeAndClose() {
+		if (await remove()) router.back();
+	}
 
 	return (
 		<View style={styles.root}>
@@ -53,17 +52,12 @@ export function ReceiptPhotoPage() {
 					</AppText>
 					<View style={styles.buttons}>
 						<Button variant='secondary' label={t('receiptPhoto.retake')} onPress={take} disabled={busy} />
-						<Pressable
-							accessibilityRole='button'
-							accessibilityLabel={t('receiptPhoto.remove')}
-							onPress={remove}
+						<Button
+							variant='danger'
+							label={t('receiptPhoto.remove')}
+							onPress={removeAndClose}
 							disabled={busy}
-							style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
-						>
-							<AppText variant='button' color='onOverdue'>
-								{t('receiptPhoto.remove')}
-							</AppText>
-						</Pressable>
+						/>
 					</View>
 				</>
 			) : (
@@ -99,16 +93,5 @@ const useStyles = createStyles((t) => ({
 	},
 	buttons: {
 		gap: t.space.xs,
-	},
-	remove: {
-		minHeight: t.size.button,
-		justifyContent: 'center',
-		alignItems: 'center',
-		paddingHorizontal: t.space.lg,
-		borderRadius: t.radius.button,
-		backgroundColor: t.colors.overdue,
-	},
-	pressed: {
-		opacity: t.opacity.pressed,
 	},
 }));

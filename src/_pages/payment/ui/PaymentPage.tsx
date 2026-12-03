@@ -9,11 +9,10 @@ import { createStyles } from '@/shared/ui/theme';
 
 import { PaymentForm } from './PaymentForm';
 
-/** Экран платежа: форма нового платежа при `id === 'new'`, иначе правка существующего. */
 export function PaymentPage() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const isNew = id === 'new';
-	const payment = usePaymentStore((state) => state.payments.find((item) => item.id === id));
+	const payment = usePaymentStore((s) => s.payments.find((item) => item.id === id));
 	const styles = useStyles();
 	const { t } = useTranslation();
 

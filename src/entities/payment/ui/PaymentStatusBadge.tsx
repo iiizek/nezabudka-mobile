@@ -22,7 +22,7 @@ interface IPaymentStatusBadgeProps {
 	kind: PaymentStatusKind;
 }
 
-/** Рисует цветной круг со знаком статуса; смысл статуса передаёт подпись рядом. */
+/** Значок статуса; для экранного диктора его смысл передаёт подпись рядом. */
 export function PaymentStatusBadge({ kind }: IPaymentStatusBadgeProps) {
 	const theme = useTheme();
 	const styles = useStyles();

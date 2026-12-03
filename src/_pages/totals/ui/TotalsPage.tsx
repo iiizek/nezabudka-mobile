@@ -14,18 +14,14 @@ import { MonthTotalsCard } from './MonthTotalsCard';
 import { RatesBanner } from './RatesBanner';
 import { RatesCard } from './RatesCard';
 
-/** Экран «Итоги»: сумма месяца в рублях по курсу ЦБ, прогноз на 6 месяцев и курсы. */
 export function TotalsPage() {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const payments = usePaymentStore((state) => state.payments);
+	const payments = usePaymentStore((s) => s.payments);
 	const { result, loading, refresh } = useRates();
 	const today = new Date();
 	const rates = result?.rates ?? null;
-	const summary = convertToRub(getMonthTotals(payments, today).byCurrency, rates);
+	const totals = convertToRub(getMonthTotals(payments, today).byCurrency, rates);
 	const forecast = buildForecast(payments, today, rates);
 	const rateNote = formatRateNote(rates, result?.source === 'cache');
 
@@ -40,14 +36,14 @@ export function TotalsPage() {
 						color={loading ? 'ink4' : 'ink'}
 						disabled={loading}
 						aria-busy={loading}
-						onPress={() => void refresh()}
+						onPress={refresh}
 					/>
 				}
 			/>
 			<ScrollView contentContainerStyle={styles.content}>
 				<RatesBanner result={result} />
-				<MonthTotalsCard summary={summary} rateNote={rateNote} ready={result !== null} />
-				<ForecastCard forecast={forecast} ready={result !== null} />
+				<MonthTotalsCard totals={totals} rateNote={rateNote} ratesLoaded={result !== null} />
+				<ForecastCard forecast={forecast} ratesLoaded={result !== null} />
 				<RatesCard result={result} />
 			</ScrollView>
 		</View>

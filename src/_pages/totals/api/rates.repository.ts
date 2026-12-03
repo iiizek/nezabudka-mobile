@@ -1,8 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { ICbrRate, ICbrRates } from '@/shared/api/rates.api';
-
-export type RatesDatabase = Pick<SQLiteDatabase, 'getAllAsync' | 'runAsync' | 'withTransactionAsync'>;
+import type { ICbrRates } from '@/shared/api/rates.api';
 
 interface IRateRow {
 	code: string;
@@ -11,42 +9,25 @@ interface IRateRow {
 	rate_date: string;
 }
 
-function isPositive(value: unknown): value is number {
-	return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
-
-function pickRate(rows: IRateRow[], code: string): { rate: ICbrRate; date: string } | null {
-	const row = rows.find((item) => item.code === code);
-
-	if (!row || !isPositive(row.value) || !isPositive(row.previous) || !/^\d{4}-\d{2}-\d{2}$/.test(row.rate_date)) {
-		return null;
-	}
-
-	return { rate: { value: row.value, previous: row.previous }, date: row.rate_date };
-}
-
-/** Читает сохранённые курсы; если нет доллара или евро либо строка неверна, возвращает `null`. */
-export async function loadRates(db: RatesDatabase): Promise<ICbrRates | null> {
+/** Читает сохранённые курсы; `null` значит, что их ещё не сохраняли. */
+export async function loadRates(db: SQLiteDatabase): Promise<ICbrRates | null> {
 	const rows = await db.getAllAsync<IRateRow>('SELECT code, value, previous, rate_date FROM cbr_rates');
-	const usd = pickRate(rows, 'USD');
-	const eur = pickRate(rows, 'EUR');
+	const usd = rows.find((row) => row.code === 'USD');
+	const eur = rows.find((row) => row.code === 'EUR');
 
 	if (!usd || !eur) return null;
 
-	return { date: usd.date, USD: usd.rate, EUR: eur.rate };
+	return {
+		date: usd.rate_date,
+		USD: { value: usd.value, previous: usd.previous },
+		EUR: { value: eur.value, previous: eur.previous },
+	};
 }
 
-/** Заменяет сохранённые курсы доллара и евро новыми в одной транзакции. */
-export async function saveRates(db: RatesDatabase, rates: ICbrRates) {
-	await db.withTransactionAsync(async () => {
-		for (const code of ['USD', 'EUR'] as const) {
-			await db.runAsync(
-				'INSERT OR REPLACE INTO cbr_rates (code, value, previous, rate_date) VALUES (?, ?, ?, ?)',
-				code,
-				rates[code].value,
-				rates[code].previous,
-				rates.date
-			);
-		}
-	});
+/** Сохраняет курсы одним запросом: отдельная транзакция столкнулась бы с записью платежей в ту же базу. */
+export async function saveRates(db: SQLiteDatabase, { date, USD, EUR }: ICbrRates) {
+	await db.runAsync(
+		'INSERT OR REPLACE INTO cbr_rates (code, value, previous, rate_date) VALUES (?, ?, ?, ?), (?, ?, ?, ?)',
+		['USD', USD.value, USD.previous, date, 'EUR', EUR.value, EUR.previous, date]
+	);
 }

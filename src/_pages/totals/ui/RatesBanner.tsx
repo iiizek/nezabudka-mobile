@@ -13,21 +13,16 @@ interface IRatesBannerProps {
 	result: IRatesResult | null;
 }
 
-/** Плашка «Нет сети»: показывается, когда свежий курс получить не удалось. */
 export function RatesBanner({ result }: IRatesBannerProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const theme = useTheme();
 
 	if (!result || result.source === 'network') return null;
 
-	const text =
-		result.rates === null
-			? t('totals.bannerNoRates')
-			: t('totals.bannerCached', { date: formatRateDate(result.rates.date) });
+	const text = result.rates
+		? t('totals.bannerCached', { date: formatRateDate(result.rates.date) })
+		: t('totals.bannerNoRates');
 
 	return (
 		<View style={styles.banner} accessibilityRole='alert'>

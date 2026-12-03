@@ -1,25 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { ICbrRate } from '@/shared/api/rates.api';
-import { useTranslation } from '@/shared/i18n';
+import { formatMoney } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
-import { formatRate } from '../lib/totals.utils';
-
 interface IRateLineProps {
 	code: string;
-	rate: ICbrRate;
+	value: number;
 	note: string;
 }
 
-/** Строка курса: код валюты, курс в рублях и пояснение справа. */
-export function RateLine({ code, rate, note }: IRateLineProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
+export function RateLine({ code, value, note }: IRateLineProps) {
 	const styles = useStyles();
-	useTranslation();
 
 	return (
 		<View style={styles.row}>
@@ -27,7 +19,7 @@ export function RateLine({ code, rate, note }: IRateLineProps) {
 				{code}
 			</AppText>
 			<AppText variant='cardTitle' style={styles.value}>
-				{formatRate(rate.value)}
+				{formatMoney(value, 'RUB')}
 			</AppText>
 			<AppText variant='caption' color='ink3'>
 				{note}

@@ -7,7 +7,7 @@ function shiftDays(today: Date, offset: number) {
 	return toDayString(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset));
 }
 
-/** Создаёт шесть демонстрационных платежей по макету; сроки отсчитываются от `today`. */
+/** Создаёт примеры платежей со всеми статусами; сроки отсчитываются от `today`. */
 export function createDemoPayments(today: Date): Payment[] {
 	return [
 		{

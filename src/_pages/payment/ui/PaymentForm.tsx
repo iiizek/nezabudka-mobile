@@ -6,12 +6,12 @@ import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui/button';
 import { DateField } from '@/shared/ui/date-field';
 import { Island } from '@/shared/ui/island';
+import { LabeledField } from '@/shared/ui/labeled-field';
 import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 import { TextField } from '@/shared/ui/text-field';
 import { createStyles } from '@/shared/ui/theme';
 
 import { usePaymentForm } from '../lib/hooks/usePaymentForm.hook';
-import { LabeledSegments } from './LabeledSegments';
 import { ReceiptPhotoSection } from './ReceiptPhotoSection';
 import { VoiceNoteSection } from './VoiceNoteSection';
 
@@ -19,7 +19,6 @@ interface IPaymentFormProps {
 	payment: Payment | undefined;
 }
 
-/** Форма платежа: поля, проверка и сохранение; кнопка сохранения закреплена под прокруткой. */
 export function PaymentForm({ payment }: IPaymentFormProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();
@@ -109,28 +108,28 @@ export function PaymentForm({ payment }: IPaymentFormProps) {
 						control={control}
 						name='repeat'
 						render={({ field }) => (
-							<LabeledSegments label={t('payment.repeat')}>
+							<LabeledField label={t('payment.repeat')}>
 								<SegmentedControl
 									label={t('payment.repeat')}
 									options={repeatOptions}
 									value={field.value}
 									onChange={field.onChange}
 								/>
-							</LabeledSegments>
+							</LabeledField>
 						)}
 					/>
 					<Controller
 						control={control}
 						name='remindDays'
 						render={({ field }) => (
-							<LabeledSegments label={t('payment.remind')}>
+							<LabeledField label={t('payment.remind')}>
 								<SegmentedControl
 									label={t('payment.remind')}
 									options={remindOptions}
 									value={field.value}
 									onChange={field.onChange}
 								/>
-							</LabeledSegments>
+							</LabeledField>
 						)}
 					/>
 					<Controller
@@ -171,10 +170,10 @@ const useStyles = createStyles((t) => ({
 		gap: t.space.xs,
 		padding: t.space.xs,
 	},
-	fields: {
-		gap: t.space.lg,
-	},
 	footer: {
 		padding: t.space.xs,
+	},
+	fields: {
+		gap: t.space.lg,
 	},
 }));

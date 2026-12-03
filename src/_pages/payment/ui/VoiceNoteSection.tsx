@@ -1,9 +1,6 @@
-import { View } from 'react-native';
-
 import { useTranslation } from '@/shared/i18n';
-import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
-import { createStyles } from '@/shared/ui/theme';
+import { LabeledField } from '@/shared/ui/labeled-field';
 
 import { useVoiceNote } from '../lib/hooks/useVoiceNote.hook';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
@@ -13,17 +10,12 @@ interface IVoiceNoteSectionProps {
 	paymentId: string;
 }
 
-/** Блок «Голосовая заметка» существующего платежа: кнопка записи, идущая запись или плеер. */
 export function VoiceNoteSection({ paymentId }: IVoiceNoteSectionProps) {
-	const styles = useStyles();
 	const { t } = useTranslation();
 	const { note, recording, starting, elapsedMs, record, stop, remove } = useVoiceNote(paymentId);
 
 	return (
-		<View style={styles.root}>
-			<AppText variant='label' color='ink2'>
-				{t('voiceNote.title')}
-			</AppText>
+		<LabeledField label={t('voiceNote.title')}>
 			{recording ? (
 				<VoiceNoteRecording elapsedMs={elapsedMs} onStop={stop} />
 			) : (
@@ -37,12 +29,6 @@ export function VoiceNoteSection({ paymentId }: IVoiceNoteSectionProps) {
 					/>
 				</>
 			)}
-		</View>
+		</LabeledField>
 	);
 }
-
-const useStyles = createStyles((t) => ({
-	root: {
-		gap: t.space.xs,
-	},
-}));

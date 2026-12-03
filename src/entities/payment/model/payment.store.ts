@@ -1,40 +1,24 @@
 import { create } from 'zustand';
 
-import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
 import { shiftDueByPeriod, toDayString } from '../lib/payment-dates.utils';
 import { createDemoPayments } from '../lib/payment-demo.utils';
-import type { IPaymentHistoryEntry, Payment, PaymentValues } from './payment.types';
-
-interface IPaymentState {
-	payments: Payment[];
-	history: IPaymentHistoryEntry[];
-	/** Оплаченные разовые платежи: из списка они уходят, но не теряются. */
-	archived: Payment[];
-}
+import type { IPaymentHistoryEntry, IPaymentSnapshot, PaymentValues } from './payment.types';
 
 interface IPaymentActions {
 	/** Добавляет платёж и возвращает его идентификатор. */
 	addPayment: (values: PaymentValues) => string;
-	/** Заменяет значения платежа, идентификатор сохраняется; неизвестный идентификатор игнорируется. */
 	updatePayment: (id: string, values: PaymentValues) => void;
 	/** Заменяет все платежи демо-набором со сроками от сегодняшнего дня. */
 	loadDemoPayments: () => void;
-	/** Заменяет платежи, архив и историю целиком, например данными облачной копии. */
+	/** Заменяет платежи, архив и историю целиком, например данными копии. */
 	restoreSnapshot: (snapshot: IPaymentSnapshot) => void;
-	/** Отмечает оплату и возвращает id записи истории или `null`, если платежа нет. */
+	/** Отмечает оплату и возвращает идентификатор записи истории или `null`, если платежа нет. */
 	markPaid: (id: string, today: Date) => string | null;
-	/** Отменяет оплату: возвращает прежний срок и убирает запись; неизвестная запись игнорируется. */
+	/** Отменяет оплату: возвращает прежний срок и убирает запись истории. */
 	undoPaid: (entryId: string) => void;
-	/** Удаляет платёж вместе с его историей; неизвестный идентификатор игнорируется. */
+	/** Удаляет платёж вместе с его историей. */
 	deletePayment: (id: string) => void;
 }
-
-/** Пустое начальное состояние стора; сохранённые данные подставляет `initPaymentStorage`. */
-export const initialPaymentState: IPaymentState = {
-	payments: [],
-	history: [],
-	archived: [],
-};
 
 let idCounter = 0;
 
@@ -44,8 +28,10 @@ function createId() {
 	return `${Date.now().toString(36)}-${idCounter}`;
 }
 
-export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, get) => ({
-	...initialPaymentState,
+export const usePaymentStore = create<IPaymentSnapshot & IPaymentActions>()((set, get) => ({
+	payments: [],
+	archived: [],
+	history: [],
 
 	addPayment: (values) => {
 		const id = createId();
@@ -59,7 +45,7 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 			payments: state.payments.map((payment) => (payment.id === id ? { id, ...values } : payment)),
 		})),
 
-	loadDemoPayments: () => set({ payments: createDemoPayments(new Date()), history: [], archived: [] }),
+	loadDemoPayments: () => set({ payments: createDemoPayments(new Date()), archived: [], history: [] }),
 
 	restoreSnapshot: ({ payments, archived, history }) => set({ payments, archived, history }),
 
@@ -77,16 +63,20 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 			previousDue: payment.due,
 		};
 
-		set((state) => ({
-			history: [...state.history, entry],
-			payments:
-				payment.repeat === 'once'
-					? state.payments.filter((item) => item.id !== id)
-					: state.payments.map((item) =>
-							item.id === id ? { ...item, due: shiftDueByPeriod(item.due, item.repeat) } : item
-						),
-			archived: payment.repeat === 'once' ? [...state.archived, payment] : state.archived,
-		}));
+		if (payment.repeat === 'once') {
+			set((state) => ({
+				payments: state.payments.filter((item) => item.id !== id),
+				archived: [...state.archived, payment],
+				history: [...state.history, entry],
+			}));
+		} else {
+			const moved = { ...payment, due: shiftDueByPeriod(payment.due, payment.repeat) };
+
+			set((state) => ({
+				payments: state.payments.map((item) => (item.id === id ? moved : item)),
+				history: [...state.history, entry],
+			}));
+		}
 
 		return entry.id;
 	},
@@ -97,19 +87,13 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 		if (!entry) return;
 
 		set((state) => {
-			const restored = state.payments.some((item) => item.id === entry.paymentId)
-				? state.payments.map((item) =>
-						item.id === entry.paymentId ? { ...item, due: entry.previousDue } : item
-					)
-				: [
-						...state.payments,
-						...state.archived
-							.filter((item) => item.id === entry.paymentId)
-							.map((item) => ({ ...item, due: entry.previousDue })),
-					];
+			// Разовый платёж после оплаты лежит в архиве, остальные — в списке.
+			const unarchived = state.archived.filter((item) => item.id === entry.paymentId);
 
 			return {
-				payments: restored,
+				payments: [...state.payments, ...unarchived].map((item) =>
+					item.id === entry.paymentId ? { ...item, due: entry.previousDue } : item
+				),
 				archived: state.archived.filter((item) => item.id !== entry.paymentId),
 				history: state.history.filter((item) => item.id !== entryId),
 			};
@@ -123,3 +107,10 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 			history: state.history.filter((item) => item.paymentId !== id),
 		})),
 }));
+
+/** Возвращает данные стора без действий. */
+export function getPaymentSnapshot(): IPaymentSnapshot {
+	const { payments, archived, history } = usePaymentStore.getState();
+
+	return { payments, archived, history };
+}

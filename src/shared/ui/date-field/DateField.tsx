@@ -1,4 +1,4 @@
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import IconCalendar from '@tabler/icons-react-native/IconCalendar';
 
@@ -6,6 +6,7 @@ import { formatDayMonthYear, useTranslation } from '@/shared/i18n';
 
 import { AppText } from '../app-text';
 import { Icon } from '../icons';
+import { LabeledField } from '../labeled-field';
 import { createStyles, useTheme } from '../theme';
 
 interface IDateFieldProps {
@@ -14,14 +15,11 @@ interface IDateFieldProps {
 	onChange: (value: Date) => void;
 }
 
-/** Поле выбора даты: на Android открывает системный диалог, на iOS показывает системный компактный выбор, на вебе только значение. */
+/** Поле выбора даты через системный календарь; в вебе его нет, и поле только показывает дату. */
 export function DateField({ label, value, onChange }: IDateFieldProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
-	useTranslation();
 	const theme = useTheme();
 	const styles = useStyles();
+	useTranslation();
 	const text = formatDayMonthYear(value);
 
 	function openAndroidPicker() {
@@ -33,10 +31,7 @@ export function DateField({ label, value, onChange }: IDateFieldProps) {
 	}
 
 	return (
-		<View style={styles.root}>
-			<AppText variant='label' color='ink2'>
-				{label}
-			</AppText>
+		<LabeledField label={label}>
 			<Pressable
 				accessibilityRole='button'
 				accessibilityLabel={`${label}, ${text}`}
@@ -57,14 +52,11 @@ export function DateField({ label, value, onChange }: IDateFieldProps) {
 				)}
 				<Icon icon={IconCalendar} color={theme.colors.ink3} />
 			</Pressable>
-		</View>
+		</LabeledField>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	root: {
-		gap: t.space.xs,
-	},
 	field: {
 		height: t.size.field,
 		flexDirection: 'row',

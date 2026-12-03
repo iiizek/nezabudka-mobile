@@ -15,11 +15,7 @@ interface IMonthSummaryProps {
 	overdue: ICurrencyTotal[];
 }
 
-/** Остров «К оплате в этом месяце»: суммы по валютам, число платежей месяца и просрочка. */
 export function MonthSummary({ totals, overdue }: IMonthSummaryProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const { t } = useTranslation();
 	const styles = useStyles();
 	const theme = useTheme();

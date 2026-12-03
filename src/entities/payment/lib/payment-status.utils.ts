@@ -4,21 +4,20 @@ export type PaymentStatusKind = 'overdue' | 'soon' | 'later';
 
 export interface IPaymentStatus {
 	kind: PaymentStatusKind;
-	/** Дней до срока: отрицательное число для просроченного платежа, 0 для срока сегодня. */
+	/** Дней до срока; у просроченного платежа число отрицательное. */
 	days: number;
 }
 
-/** Сколько дней до срока включительно считается «скоро». */
 const SOON_DAYS = 7;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** Номер календарного дня без времени суток: через UTC, чтобы летнее время не сдвигало границу. */
+// Через UTC, потому что при переводе часов в сутках 23 или 25 часов и деление дало бы дробь.
 function toDayNumber(date: Date) {
 	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
 }
 
-/** Определяет статус платежа по разнице календарных дней между сроком и сегодняшним днём. */
+/** Определяет статус платежа по числу дней до срока. */
 export function getPaymentStatus(due: Date, today: Date): IPaymentStatus {
 	const days = toDayNumber(due) - toDayNumber(today);
 
@@ -29,7 +28,7 @@ export function getPaymentStatus(due: Date, today: Date): IPaymentStatus {
 	return { kind: 'later', days };
 }
 
-/** Строит подпись статуса на языке интерфейса: «Просрочен на 2 дня», «Сегодня», «Через 3 дня». */
+/** Подписывает статус: «Просрочен на 2 дня», «Сегодня», «Через 3 дня». */
 export function formatPaymentStatus({ days }: IPaymentStatus) {
 	if (days === 0) return i18n.t('status.today');
 

@@ -5,34 +5,28 @@ import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
 import { createStyles } from '@/shared/ui/theme';
 
-import { formatRubInteger, type IMonthSummary } from '../lib/totals.utils';
+import { formatRubInteger, type IRubTotals } from '../lib/totals.utils';
 import { CurrencyRow } from './CurrencyRow';
 import { RateHint } from './RateHint';
 
 interface IMonthTotalsCardProps {
-	summary: IMonthSummary;
-	/** Подпись, по какому курсу посчитан итог. */
+	totals: IRubTotals;
 	rateNote: string;
-	/** Курсы уже запрашивались: до этого подсказку «нужен курс» не показываем. */
-	ready: boolean;
+	/** Пока курсы загружаются, подсказку об их отсутствии показывать рано. */
+	ratesLoaded: boolean;
 }
 
-/** Остров «К оплате в этом месяце, всё в рублях»: итог в рублях и строки по валютам. */
-export function MonthTotalsCard({ summary, rateNote, ready }: IMonthTotalsCardProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
+export function MonthTotalsCard({ totals, rateNote, ratesLoaded }: IMonthTotalsCardProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const { totalRub, rows } = summary;
-	const total = totalRub === null ? '' : formatRubInteger(Math.round(totalRub));
+	const total = totals.totalRub === null ? null : formatRubInteger(totals.totalRub);
 
 	return (
 		<Island style={styles.island} aria-label={t('totals.monthSummaryA11y')}>
 			<AppText variant='label' color='ink2'>
 				{t('totals.monthTitle')}
 			</AppText>
-			{totalRub !== null ? (
+			{total !== null && (
 				<View style={styles.total}>
 					<AppText variant='heroAmount' aria-label={t('totals.approx', { total })}>
 						≈ {total}
@@ -46,11 +40,10 @@ export function MonthTotalsCard({ summary, rateNote, ready }: IMonthTotalsCardPr
 						</AppText>
 					)}
 				</View>
-			) : (
-				ready && <RateHint />
 			)}
+			{total === null && ratesLoaded && <RateHint />}
 			<View>
-				{rows.map((row) => (
+				{totals.rows.map((row) => (
 					<CurrencyRow key={row.currency} row={row} />
 				))}
 			</View>

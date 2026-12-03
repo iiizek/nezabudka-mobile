@@ -12,16 +12,15 @@ interface IVoiceNoteRecordingProps {
 	onStop: () => void;
 }
 
-/** Идущая запись: прошедшее время с пределом и кнопка остановки. */
 export function VoiceNoteRecording({ elapsedMs, onStop }: IVoiceNoteRecordingProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const time = formatDuration(elapsedMs);
 
 	return (
-		<View style={styles.root} accessible accessibilityLabel={t('voiceNote.recording', { time })}>
+		<View style={styles.root}>
 			<View style={styles.dot} />
-			<AppText variant='label' style={styles.time}>
+			<AppText variant='label' style={styles.time} accessibilityLabel={t('voiceNote.recording', { time })}>
 				{time} / {formatDuration(MAX_VOICE_NOTE_MS)}
 			</AppText>
 			<IconButton

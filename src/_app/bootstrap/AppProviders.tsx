@@ -5,7 +5,6 @@ import { Exo2_700Bold } from '@expo-google-fonts/exo-2/700Bold';
 import { Exo2_800ExtraBold } from '@expo-google-fonts/exo-2/800ExtraBold';
 import { Exo2_900Black } from '@expo-google-fonts/exo-2/900Black';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
@@ -14,15 +13,13 @@ import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
-import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
-import { startPaymentNotifications } from '@/features/payment-notifications';
-import { startReceiptPhotosCleanup } from '@/features/receipt-photos';
-import { startVoiceNotesCleanup } from '@/features/voice-notes';
-import { initPaymentStorage } from '@/entities/payment';
-import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
+import { resolveLanguage, resolveScheme, useSettingsStore } from '@/entities/settings';
+import { setupNotifications } from '@/shared/api/notifications.api';
 import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
+
+import { loadSavedData, startPaymentWatchers } from './startup';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -31,68 +28,55 @@ const fonts = {
 	[fontFamily.exo800]: Exo2_800ExtraBold,
 	[fontFamily.exo900]: Exo2_900Black,
 	[fontFamily.inter400]: Inter_400Regular,
-	[fontFamily.inter500]: Inter_500Medium,
 	[fontFamily.inter600]: Inter_600SemiBold,
 	[fontFamily.inter700]: Inter_700Bold,
 };
 
 const styles = StyleSheet.create({ root: { flex: 1 } });
 
-/** Подключает тему, язык и шрифты; пока они, настройки и платежи не загружены, приложение остаётся на сплэш-экране. */
+/** Подключает тему, язык и шрифты; пока данные не загружены, держит сплэш-экран. */
 export function AppProviders({ children }: { children: ReactNode }) {
 	const [fontsLoaded, fontsError] = useFonts(fonts);
-	const settingsReady = useSettingsHydrated();
-	const [paymentsReady, setPaymentsReady] = useState(false);
+	const [data, setData] = useState<'loading' | 'loaded' | 'failed'>('loading');
 	const [languageReady, setLanguageReady] = useState(false);
 	const themeMode = useSettingsStore((s) => s.themeMode);
 	const savedLanguage = useSettingsStore((s) => s.language);
 	const deviceLanguage = useLocales()[0].languageCode;
 	const language = resolveLanguage(savedLanguage, deviceLanguage);
 	const systemScheme = useColorScheme();
-	// При ошибке загрузки шрифтов открываемся с системным, а не держим сплэш бесконечно.
-	const ready = (fontsLoaded || fontsError != null) && settingsReady && paymentsReady && languageReady;
+	// Без своих шрифтов приложение работает с системным, поэтому ошибка загрузки его не останавливает.
+	const ready = (fontsLoaded || fontsError !== null) && languageReady;
 
 	useEffect(() => {
-		void initPaymentStorage().then(() => setPaymentsReady(true));
+		void loadSavedData().then((paymentsLoaded) => setData(paymentsLoaded ? 'loaded' : 'failed'));
 	}, []);
 
 	useEffect(() => {
-		// Язык применяется только после чтения настроек, чтобы первый кадр сразу был на нужном языке.
-		if (!settingsReady) return;
+		// Выбранный язык известен только после чтения настроек.
+		if (data === 'loading') return;
 
 		void i18n.changeLanguage(language).finally(() => setLanguageReady(true));
-	}, [settingsReady, language]);
+	}, [data, language]);
 
 	useEffect(() => {
-		startCloudSession();
-	}, []);
+		// Если платежи не прочитались, список пуст, и слежение стёрло бы их файлы, события и уведомления.
+		if (data === 'loaded' && languageReady) return startPaymentWatchers();
+	}, [data, languageReady]);
 
 	useEffect(() => {
-		startCalendarSync();
-	}, []);
-
-	useEffect(() => {
-		// Очистка стартует после чтения базы: пока платежи не загружены, заметки и фото выглядели бы осиротевшими.
-		if (paymentsReady) {
-			startVoiceNotesCleanup();
-			startReceiptPhotosCleanup();
+		// Название канала уведомлений видно в настройках Android, поэтому нужен уже выбранный язык.
+		if (languageReady) {
+			setupNotifications().catch((error) => console.warn('Не удалось настроить уведомления', error));
 		}
-	}, [paymentsReady]);
+	}, [languageReady]);
+
+	useEffect(() => startCloudSession(), []);
 
 	useEffect(() => {
-		// Слежение стартует после чтения платежей, флага и языка: иначе пустой стор отменил бы набор, а тексты вышли бы на старом языке.
-		if (paymentsReady && settingsReady && languageReady) startPaymentNotifications();
-	}, [paymentsReady, settingsReady, languageReady]);
-
-	useEffect(() => {
-		if (ready) {
-			void SplashScreen.hideAsync();
-		}
+		if (ready) void SplashScreen.hideAsync();
 	}, [ready]);
 
-	if (!ready) {
-		return null;
-	}
+	if (!ready) return null;
 
 	const theme = resolveScheme(themeMode, systemScheme) === 'dark' ? darkTheme : lightTheme;
 

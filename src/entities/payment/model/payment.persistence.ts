@@ -1,83 +1,39 @@
 import { openDatabase } from '@/shared/db/database';
+import { createTaskQueue } from '@/shared/lib/task-queue';
 
-import { loadPaymentSnapshot, type PaymentDatabase, savePaymentSnapshot } from '../api/payment.repository';
-import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
-import { usePaymentStore } from './payment.store';
+import { loadPaymentSnapshot, savePaymentSnapshot } from '../api/payment.repository';
+import { getPaymentSnapshot, usePaymentStore } from './payment.store';
 
-function pickSnapshot(): IPaymentSnapshot {
-	const { payments, archived, history } = usePaymentStore.getState();
+// Два сохранения сразу открыли бы вложенную транзакцию, поэтому они идут по очереди.
+const enqueueSave = createTaskQueue();
 
-	return { payments, archived, history };
-}
+let loading: Promise<boolean> | null = null;
 
-/** Создаёт хранилище: чтение базы при запуске и запись снимка после каждого изменения стора. */
-export function createPaymentStorage(open: () => Promise<PaymentDatabase>) {
-	let started: Promise<void> | null = null;
-	let unsubscribe: (() => void) | null = null;
+async function load(): Promise<boolean> {
+	try {
+		const db = await openDatabase();
+		usePaymentStore.setState(await loadPaymentSnapshot(db));
 
-	async function run() {
-		let db: PaymentDatabase;
+		usePaymentStore.subscribe(() => {
+			const snapshot = getPaymentSnapshot();
 
-		try {
-			db = await open();
-			usePaymentStore.setState(await loadPaymentSnapshot(db));
-		} catch (error) {
-			// Без чтения запись выключена, иначе пустой стор затёр бы сохранённые данные.
-			console.warn('Не удалось прочитать базу платежей, работаем в памяти', error);
-
-			return;
-		}
-
-		let pending: IPaymentSnapshot | null = null;
-		let writing = false;
-
-		async function flush() {
-			if (writing) return;
-
-			writing = true;
-
-			while (pending) {
-				const snapshot = pending;
-				pending = null;
-
-				try {
-					await savePaymentSnapshot(db, snapshot);
-				} catch (error) {
-					console.warn('Не удалось записать платежи в базу', error);
-				}
-			}
-
-			writing = false;
-		}
-
-		unsubscribe = usePaymentStore.subscribe((state, prev) => {
-			if (
-				state.payments === prev.payments &&
-				state.archived === prev.archived &&
-				state.history === prev.history
-			) {
-				return;
-			}
-
-			pending = pickSnapshot();
-			void flush();
+			enqueueSave(() => savePaymentSnapshot(db, snapshot)).catch((error) =>
+				console.warn('Не удалось записать платежи в базу', error)
+			);
 		});
+
+		return true;
+	} catch (error) {
+		// Сохранение остаётся выключенным, иначе пустой список затёр бы платежи в базе.
+		console.warn('Не удалось прочитать платежи из базы', error);
+
+		return false;
 	}
-
-	return {
-		/** Запускает чтение и запись один раз; повторный вызов возвращает тот же промис. */
-		init: () => (started ??= run()),
-
-		/** Отключает запись; нужен тестам, в приложении не вызывается. */
-		dispose: () => {
-			unsubscribe?.();
-			unsubscribe = null;
-			started = null;
-		},
-	};
 }
 
-const paymentStorage = createPaymentStorage(openDatabase);
+/** Читает платежи из базы и включает их сохранение; `false` значит, что прочитать не удалось. */
+export function initPaymentStorage(): Promise<boolean> {
+	loading ??= load();
 
-/** Читает платежи из базы в стор и включает запись изменений; вызывается один раз при запуске. */
-export const initPaymentStorage = paymentStorage.init;
+	return loading;
+}

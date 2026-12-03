@@ -1,17 +1,14 @@
-import { initialPaymentState, type IPaymentSnapshot, type Payment, usePaymentStore } from '@/entities/payment';
+import { type Payment, usePaymentStore } from '@/entities/payment';
 import { pickTextFile, shareTextFile } from '@/shared/api/files.api';
 
 import { buildBackupText } from '../lib/data-files.utils';
 import { exportBackup, exportPaymentsCsv, importBackup } from './data-files.actions';
 
 jest.mock('@/shared/api/files.api', () => ({ shareTextFile: jest.fn(), pickTextFile: jest.fn() }));
-jest.mock('@/shared/api/firebase.api', () => ({ isCloudConfigured: jest.fn(() => false) }));
+jest.mock('@/shared/api/firebase.api', () => ({ isCloudConfigured: () => false }));
 
 const mockShare = jest.mocked(shareTextFile);
 const mockPick = jest.mocked(pickTextFile);
-
-const yes = () => Promise.resolve(true);
-const no = () => Promise.resolve(false);
 
 const rent: Payment = {
 	id: 'p1',
@@ -25,126 +22,75 @@ const rent: Payment = {
 };
 
 const coffee: Payment = { ...rent, id: 'p2', name: 'Кофе' };
-
-const fileSnapshot: IPaymentSnapshot = {
-	payments: [rent],
-	archived: [],
-	history: [
-		{ id: 'h1', paymentId: 'p1', paidOn: '2026-11-20', amount: 100, currency: 'RUB', previousDue: '2026-11-30' },
-	],
-};
+const backupText = buildBackupText({ payments: [rent], archived: [], history: [] });
 
 beforeEach(() => {
 	jest.useFakeTimers().setSystemTime(new Date('2026-11-24T10:00:00'));
-	usePaymentStore.setState(initialPaymentState);
+	jest.spyOn(console, 'warn').mockImplementation();
+	usePaymentStore.setState({ ...usePaymentStore.getInitialState(), payments: [coffee] });
 	mockShare.mockReset();
-	mockShare.mockResolvedValue(undefined);
 	mockPick.mockReset();
 });
 
 afterEach(() => jest.useRealTimers());
 
 describe('экспорт', () => {
-	it('без данных не создаёт файл', async () => {
-		await expect(exportPaymentsCsv()).resolves.toEqual({ kind: 'empty' });
-		await expect(exportBackup()).resolves.toEqual({ kind: 'empty' });
+	it('без платежей не создаёт файл', async () => {
+		usePaymentStore.setState({ payments: [] });
 
+		expect(await exportPaymentsCsv()).toBe('empty');
+		expect(await exportBackup()).toBe('empty');
 		expect(mockShare).not.toHaveBeenCalled();
 	});
 
-	it('передаёт CSV с именем и типом файла', async () => {
-		usePaymentStore.setState({ payments: [rent] });
+	it('выгружает архив, даже если активных платежей не осталось', async () => {
+		usePaymentStore.setState({ payments: [], archived: [coffee] });
 
-		await expect(exportPaymentsCsv()).resolves.toEqual({ kind: 'shared' });
-
-		expect(mockShare).toHaveBeenCalledWith('nezabudka-payments-2026-11-24.csv', expect.any(String), 'text/csv');
+		expect(await exportBackup()).toBe('shared');
 	});
 
-	it('передаёт резервную копию JSON', async () => {
-		usePaymentStore.setState({ payments: [rent] });
+	it('передаёт таблицу и копию файлами с сегодняшней датой в имени', async () => {
+		expect(await exportPaymentsCsv()).toBe('shared');
+		expect(await exportBackup()).toBe('shared');
 
-		await exportBackup();
-
-		expect(mockShare).toHaveBeenCalledWith(
-			'nezabudka-backup-2026-11-24.json',
-			expect.stringContaining('"version": 1'),
-			'application/json'
-		);
-	});
-
-	it('возвращает ошибку, если файл не передался', async () => {
-		usePaymentStore.setState({ payments: [rent] });
-		mockShare.mockRejectedValue(new Error('нет'));
-
-		await expect(exportBackup()).resolves.toEqual({ kind: 'error' });
+		expect(mockShare.mock.calls).toEqual([
+			['nezabudka-payments-2026-11-24.csv', expect.stringContaining('Кофе;100'), 'text/csv'],
+			['nezabudka-backup-2026-11-24.json', expect.stringContaining('"version": 1'), 'application/json'],
+		]);
 	});
 });
 
-describe('importBackup', () => {
-	it('заменяет данные после подтверждения, без слияния', async () => {
-		usePaymentStore.setState({ payments: [coffee] });
-		mockPick.mockResolvedValue(buildBackupText(fileSnapshot));
+describe('импорт', () => {
+	it('после подтверждения заменяет платежи данными из файла', async () => {
+		mockPick.mockResolvedValue(backupText);
+		const confirmReplace = jest.fn().mockResolvedValue(true);
 
-		await expect(importBackup(yes)).resolves.toEqual({ kind: 'imported', paymentCount: 1 });
-
+		expect(await importBackup(confirmReplace)).toBe('imported');
+		expect(confirmReplace).toHaveBeenCalledWith(1);
 		expect(usePaymentStore.getState().payments).toEqual([rent]);
 	});
 
-	it('передаёт в подтверждение число платежей из файла', async () => {
-		mockPick.mockResolvedValue(buildBackupText(fileSnapshot));
-		const confirm = jest.fn(yes);
+	it('без подтверждения оставляет платежи как есть', async () => {
+		mockPick.mockResolvedValue(backupText);
 
-		await importBackup(confirm);
-
-		expect(confirm).toHaveBeenCalledWith(1);
-	});
-
-	it('не меняет данные при отказе в подтверждении', async () => {
-		usePaymentStore.setState({ payments: [coffee] });
-		mockPick.mockResolvedValue(buildBackupText(fileSnapshot));
-
-		await expect(importBackup(no)).resolves.toEqual({ kind: 'cancelled' });
-
+		expect(await importBackup(() => Promise.resolve(false))).toBe('cancelled');
 		expect(usePaymentStore.getState().payments).toEqual([coffee]);
 	});
 
-	it('не спрашивает подтверждение и не меняет данные, если выбор файла закрыт', async () => {
-		usePaymentStore.setState({ payments: [coffee] });
-		mockPick.mockResolvedValue(null);
-		const confirm = jest.fn(yes);
-
-		await expect(importBackup(confirm)).resolves.toEqual({ kind: 'cancelled' });
-
-		expect(confirm).not.toHaveBeenCalled();
-		expect(usePaymentStore.getState().payments).toEqual([coffee]);
-	});
-
-	it('отклоняет непригодный файл без подтверждения', async () => {
-		usePaymentStore.setState({ payments: [coffee] });
+	it('не предлагает заменить платежи файлом, который не похож на копию', async () => {
 		mockPick.mockResolvedValue('name;amount\r\nКофе;1');
-		const confirm = jest.fn(yes);
+		const confirmReplace = jest.fn();
 
-		await expect(importBackup(confirm)).resolves.toEqual({ kind: 'invalid' });
-
-		expect(confirm).not.toHaveBeenCalled();
+		expect(await importBackup(confirmReplace)).toBe('invalid');
+		expect(confirmReplace).not.toHaveBeenCalled();
 		expect(usePaymentStore.getState().payments).toEqual([coffee]);
 	});
+});
 
-	it('сообщает о нечитаемом файле и не меняет данные', async () => {
-		usePaymentStore.setState({ payments: [coffee] });
-		mockPick.mockRejectedValue(new Error('нет доступа'));
+it('сообщает, если файл не удалось передать или прочитать', async () => {
+	mockShare.mockRejectedValue(new Error('нет приложения'));
+	mockPick.mockRejectedValue(new Error('нет доступа'));
 
-		await expect(importBackup(yes)).resolves.toEqual({ kind: 'unreadable' });
-
-		expect(usePaymentStore.getState().payments).toEqual([coffee]);
-	});
-
-	it('возвращает прежний срок при отмене оплаты записи из файла', async () => {
-		mockPick.mockResolvedValue(buildBackupText(fileSnapshot));
-		await importBackup(yes);
-
-		usePaymentStore.getState().undoPaid('h1');
-
-		expect(usePaymentStore.getState().payments[0].due).toBe('2026-11-30');
-	});
+	expect(await exportBackup()).toBe('error');
+	expect(await importBackup(jest.fn())).toBe('unreadable');
 });

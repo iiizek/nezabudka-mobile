@@ -8,7 +8,6 @@ import { createStyles } from '@/shared/ui/theme';
 
 import { LoginForm } from './LoginForm';
 
-/** Экран «Облако»: форма входа и регистрации или пояснение, что облако не настроено. */
 export function LoginPage() {
 	const styles = useStyles();
 	const { t } = useTranslation();

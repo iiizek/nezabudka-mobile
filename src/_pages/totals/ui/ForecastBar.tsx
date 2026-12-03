@@ -7,15 +7,13 @@ import { AppText } from '@/shared/ui/app-text';
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
 interface IForecastBarProps {
-	/** Подпись над столбиком, тысячи рублей. */
 	valueLabel: string;
 	monthLabel: string;
-	/** Доля от наибольшего значения, от 0 до 1. */
+	/** Высота относительно самого высокого столбика, от 0 до 1. */
 	ratio: number;
 	current: boolean;
 }
 
-/** Столбик прогноза: высота плавно растёт, при «уменьшить движение» сразу конечная. */
 export function ForecastBar({ valueLabel, monthLabel, ratio, current }: IForecastBarProps) {
 	const styles = useStyles();
 	const theme = useTheme();

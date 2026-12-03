@@ -17,7 +17,6 @@ import { createStyles, useTheme } from '@/shared/ui/theme';
 
 import { type AuthMode, useLoginForm } from '../lib/hooks/useLoginForm.hook';
 
-/** Форма входа и регистрации: переключатель режима, поля, ошибка сервера и кнопка отправки. */
 export function LoginForm() {
 	const theme = useTheme();
 	const styles = useStyles();

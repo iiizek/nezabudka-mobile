@@ -1,74 +1,63 @@
-import { type IPaymentSnapshot, usePaymentStore } from '@/entities/payment';
+import { getPaymentSnapshot, type IPaymentSnapshot, isSnapshotEmpty, usePaymentStore } from '@/entities/payment';
 import { pickTextFile, shareTextFile } from '@/shared/api/files.api';
 
-import {
-	buildBackupText,
-	buildExportFileName,
-	buildPaymentsCsv,
-	isSnapshotEmpty,
-	parseBackupText,
-} from '../lib/data-files.utils';
+import { buildBackupText, buildExportFileName, buildPaymentsCsv, parseBackupText } from '../lib/data-files.utils';
 
-export type ExportResult = { kind: 'shared' | 'empty' | 'error' };
+export type ExportResult = 'shared' | 'empty' | 'error';
 
-export type ImportResult =
-	{ kind: 'imported'; paymentCount: number } | { kind: 'cancelled' | 'invalid' | 'unreadable' };
-
-function getSnapshot(): IPaymentSnapshot {
-	const { payments, archived, history } = usePaymentStore.getState();
-
-	return { payments, archived, history };
-}
+type ImportResult = 'imported' | 'cancelled' | 'invalid' | 'unreadable';
 
 async function exportFile(
 	kind: 'payments' | 'backup',
 	build: (snapshot: IPaymentSnapshot) => string,
 	mimeType: string
 ): Promise<ExportResult> {
-	const snapshot = getSnapshot();
+	const snapshot = getPaymentSnapshot();
 
-	if (isSnapshotEmpty(snapshot)) return { kind: 'empty' };
+	if (isSnapshotEmpty(snapshot)) return 'empty';
 
 	try {
 		await shareTextFile(buildExportFileName(kind, new Date()), build(snapshot), mimeType);
 
-		return { kind: 'shared' };
-	} catch {
-		return { kind: 'error' };
+		return 'shared';
+	} catch (error) {
+		console.warn('Не удалось передать файл', error);
+
+		return 'error';
 	}
 }
 
-/** Передаёт таблицу CSV со всеми платежами в окно «Поделиться»; без данных файл не создаёт. */
-export function exportPaymentsCsv(): Promise<ExportResult> {
+/** Выгружает платежи таблицей CSV через окно «Поделиться». */
+export function exportPaymentsCsv() {
 	return exportFile('payments', buildPaymentsCsv, 'text/csv');
 }
 
-/** Передаёт резервную копию JSON в окно «Поделиться»; без данных файл не создаёт. */
-export function exportBackup(): Promise<ExportResult> {
+/** Выгружает резервную копию в JSON через окно «Поделиться». */
+export function exportBackup() {
 	return exportFile('backup', buildBackupText, 'application/json');
 }
 
-/** Читает файл копии, проверяет его, спрашивает подтверждение и заменяет данные на телефоне. */
+/** Заменяет платежи на телефоне данными из файла копии после подтверждения. */
 export async function importBackup(confirmReplace: (paymentCount: number) => Promise<boolean>): Promise<ImportResult> {
 	let text: string | null;
 
 	try {
 		text = await pickTextFile();
-	} catch {
-		return { kind: 'unreadable' };
+	} catch (error) {
+		console.warn('Не удалось прочитать файл', error);
+
+		return 'unreadable';
 	}
 
-	if (text === null) return { kind: 'cancelled' };
+	if (text === null) return 'cancelled';
 
 	const snapshot = parseBackupText(text);
 
-	if (!snapshot) return { kind: 'invalid' };
+	if (!snapshot) return 'invalid';
 
-	const paymentCount = snapshot.payments.length;
-
-	if (!(await confirmReplace(paymentCount))) return { kind: 'cancelled' };
+	if (!(await confirmReplace(snapshot.payments.length))) return 'cancelled';
 
 	usePaymentStore.getState().restoreSnapshot(snapshot);
 
-	return { kind: 'imported', paymentCount };
+	return 'imported';
 }

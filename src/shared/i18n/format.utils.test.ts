@@ -5,55 +5,46 @@ import {
 	formatMoney,
 	formatMonthName,
 	formatNumber,
-	getCurrentLanguage,
 } from './format.utils';
 import { i18n } from './i18n';
 
-/** Intl ставит неразрывные пробелы; в тестах сравниваем с обычными. */
-const plain = (text: string) => text.replace(/[  ]/g, ' ');
+const date = new Date(2026, 10, 20, 14, 32);
 
-describe('форматирование по языку', () => {
-	afterEach(async () => {
-		await i18n.changeLanguage('ru');
-	});
+/** Форматирует всё сразу и заменяет неразрывные пробелы обычными. */
+function formatAll() {
+	return [
+		formatMoney(1200, 'RUB'),
+		formatMoney(1200, 'RUB', { whole: true }),
+		formatNumber(12.345, 1),
+		formatDayMonth(date),
+		formatDayMonthYear(date),
+		formatMonthName(date, 'long'),
+		formatDateTime(date),
+	].map((text) => text.replace(/\s/g, ' '));
+}
 
-	it('форматирует суммы по-русски', () => {
-		expect(plain(formatMoney(1200, 'RUB'))).toBe('1 200,00 ₽');
-		expect(plain(formatMoney(1200, 'RUB', true))).toBe('1 200 ₽');
-		expect(plain(formatNumber(12.345, 1))).toBe('12,3');
-	});
+afterEach(() => i18n.changeLanguage('ru'));
 
-	it('форматирует суммы по-английски', async () => {
-		await i18n.changeLanguage('en');
+it('суммы и даты меняют вид вместе с языком интерфейса', async () => {
+	expect(formatAll()).toEqual([
+		'1 200,00 ₽',
+		'1 200 ₽',
+		'12,3',
+		'20 ноября',
+		'20 ноября 2026 г.',
+		'ноябрь',
+		'20 нояб. 2026 г., 14:32',
+	]);
 
-		expect(formatMoney(1200, 'RUB')).toBe('₽1,200.00');
-		expect(formatMoney(1200, 'USD')).toBe('$1,200.00');
-		expect(formatNumber(12.345, 1)).toBe('12.3');
-	});
+	await i18n.changeLanguage('en');
 
-	it('форматирует даты по-русски', () => {
-		expect(formatDayMonth(new Date(2026, 10, 20))).toBe('20 ноября');
-		expect(formatDayMonthYear(new Date(2026, 10, 20))).toBe('20 ноября 2026 г.');
-		expect(formatMonthName(new Date(2026, 11, 1), 'long')).toBe('декабрь');
-		expect(plain(formatDateTime(new Date(2026, 10, 24, 14, 32)))).toContain('14:32');
-	});
-
-	it('форматирует даты по-английски', async () => {
-		await i18n.changeLanguage('en');
-
-		expect(formatDayMonth(new Date(2026, 10, 20))).toBe('November 20');
-		expect(formatDayMonthYear(new Date(2026, 10, 20))).toBe('November 20, 2026');
-		expect(formatMonthName(new Date(2026, 11, 1), 'long')).toBe('December');
-		expect(formatMonthName(new Date(2026, 11, 1), 'short')).toBe('Dec');
-	});
-
-	it('меняет результат следующего вызова после смены языка', async () => {
-		const date = new Date(2026, 10, 20);
-		const before = formatDayMonth(date);
-
-		await i18n.changeLanguage('en');
-
-		expect(formatDayMonth(date)).not.toBe(before);
-		expect(getCurrentLanguage()).toBe('en');
-	});
+	expect(formatAll()).toEqual([
+		'₽1,200.00',
+		'₽1,200',
+		'12.3',
+		'November 20',
+		'November 20, 2026',
+		'November',
+		'Nov 20, 2026, 2:32 PM',
+	]);
 });

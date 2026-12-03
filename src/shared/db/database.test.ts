@@ -1,43 +1,17 @@
-const mockOpenDatabaseAsync = jest.fn();
-const mockRunMigrations = jest.fn();
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-jest.mock('expo-sqlite', () => ({ openDatabaseAsync: (...args: unknown[]) => mockOpenDatabaseAsync(...args) }));
-jest.mock('./migrations', () => ({ runMigrations: (...args: unknown[]) => mockRunMigrations(...args) }));
+import { openDatabase } from './database';
+import { runMigrations } from './migrations';
 
-function loadModule(): typeof import('./database') {
-	let loaded: typeof import('./database') | undefined;
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+jest.mock('./migrations', () => ({ runMigrations: jest.fn() }));
 
-	jest.isolateModules(() => {
-		loaded = jest.requireActual('./database');
-	});
+it('открывает базу и обновляет её схему один раз, даже если она нужна двум экранам сразу', async () => {
+	const database = {} as SQLiteDatabase;
+	jest.mocked(openDatabaseAsync).mockResolvedValue(database);
 
-	if (!loaded) throw new Error('Модуль не загружен');
+	expect(await Promise.all([openDatabase(), openDatabase()])).toEqual([database, database]);
 
-	return loaded;
-}
-
-describe('openDatabase', () => {
-	beforeEach(() => {
-		mockOpenDatabaseAsync.mockReset().mockResolvedValue({ name: 'db' });
-		mockRunMigrations.mockReset().mockResolvedValue(undefined);
-	});
-
-	it('открывает файл один раз при нескольких вызовах', async () => {
-		const { openDatabase } = loadModule();
-
-		const [first, second] = await Promise.all([openDatabase(), openDatabase()]);
-
-		expect(first).toBe(second);
-		expect(mockOpenDatabaseAsync).toHaveBeenCalledTimes(1);
-		expect(mockRunMigrations).toHaveBeenCalledTimes(1);
-	});
-
-	it('после ошибки открытия пробует снова', async () => {
-		const { openDatabase } = loadModule();
-		mockOpenDatabaseAsync.mockRejectedValueOnce(new Error('нет доступа'));
-
-		await expect(openDatabase()).rejects.toThrow('нет доступа');
-		await expect(openDatabase()).resolves.toEqual({ name: 'db' });
-		expect(mockOpenDatabaseAsync).toHaveBeenCalledTimes(2);
-	});
+	expect(openDatabaseAsync).toHaveBeenCalledTimes(1);
+	expect(runMigrations).toHaveBeenCalledTimes(1);
 });

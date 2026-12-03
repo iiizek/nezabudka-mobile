@@ -1,18 +1,22 @@
 import { Platform } from 'react-native';
 import { isRunningInExpoGo } from 'expo';
+import {
+	ExpoCalendar,
+	ExpoCalendarEvent,
+	getCalendarPermissions,
+	getCalendars,
+	requestCalendarPermissions,
+} from 'expo-calendar';
 
-type CalendarModule = typeof import('expo-calendar');
-
-/** Календарь телефона, в который можно писать. */
 export interface IWritableCalendar {
 	id: string;
 	title: string;
 	accountName: string;
 	isPrimary: boolean;
+	/** Календарь хранится только на телефоне и не синхронизируется с аккаунтом. */
 	isLocalAccount: boolean;
 }
 
-/** Поля события на весь день. */
 export interface ICalendarEventDetails {
 	title: string;
 	notes: string;
@@ -20,57 +24,23 @@ export interface ICalendarEventDetails {
 	endDate: Date;
 	allDay: true;
 	timeZone: 'UTC';
-	/** Смещения напоминаний в минутах от начала события, отрицательные значения — до него. */
+	/** Когда напомнить: минуты от начала события, отрицательные — до него. */
 	alarms: { relativeOffset: number }[];
 }
 
-let calendarModule: CalendarModule | null | undefined;
-
-// Подключение отложено и защищено: сборка без нативного модуля не должна падать при запуске.
-// В Expo Go вместо модуля стоит заглушка без методов, поэтому её считаем отсутствием календаря.
-function loadModule(): CalendarModule | null {
-	if (calendarModule !== undefined) return calendarModule;
-
-	try {
-		if (Platform.OS === 'web' || isRunningInExpoGo()) {
-			calendarModule = null;
-		} else {
-			// eslint-disable-next-line @typescript-eslint/no-require-imports
-			calendarModule = require('expo-calendar') as CalendarModule;
-		}
-	} catch {
-		calendarModule = null;
-	}
-
-	return calendarModule;
-}
-
-/** Сообщает, есть ли в запущенной сборке модуль календаря. */
+/** Сообщает, работает ли календарь: в вебе его нет, а в Expo Go вместо него заглушка. */
 export function isCalendarAvailable(): boolean {
-	return loadModule() !== null;
+	return Platform.OS !== 'web' && !isRunningInExpoGo();
 }
 
-function requireModule(): CalendarModule {
-	const calendar = loadModule();
-
-	if (!calendar) throw new Error('Модуль календаря недоступен в этой сборке');
-
-	return calendar;
-}
-
-/** Просит доступ к календарю, если он ещё не выдан; возвращает, выдан ли он. */
+/** Просит доступ к календарю; если он уже выдан, окно не показывается. */
 export async function requestCalendarAccess(): Promise<boolean> {
-	const calendar = requireModule();
-
-	if ((await calendar.getCalendarPermissions()).granted) return true;
-
-	return (await calendar.requestCalendarPermissions()).granted;
+	return (await requestCalendarPermissions()).granted;
 }
 
-/** Возвращает календари телефона, доступные для записи. */
+/** Возвращает календари телефона, в которые можно писать. */
 export async function listWritableCalendars(): Promise<IWritableCalendar[]> {
-	const calendar = requireModule();
-	const calendars = await calendar.getCalendars();
+	const calendars = await getCalendars();
 
 	return calendars
 		.filter((item) => item.allowsModifications)
@@ -83,29 +53,26 @@ export async function listWritableCalendars(): Promise<IWritableCalendar[]> {
 		}));
 }
 
-/** Создаёт событие в календаре и возвращает его идентификатор. */
+/** Создаёт событие и возвращает его идентификатор. */
 export async function createEvent(calendarId: string, details: ICalendarEventDetails): Promise<string> {
-	const calendar = requireModule();
-	const target = await calendar.ExpoCalendar.get(calendarId);
-	const event = await target.createEvent(details);
+	const calendar = await ExpoCalendar.get(calendarId);
+	const event = await calendar.createEvent(details);
 
 	return event.id;
 }
 
-// Чтение несуществующего события бросает, как и отказ в доступе; различаем их по текущему разрешению.
-async function findEvent(eventId: string) {
-	const calendar = requireModule();
-
+async function findEvent(eventId: string): Promise<ExpoCalendarEvent | null> {
 	try {
-		return await calendar.ExpoCalendarEvent.get(eventId);
+		return await ExpoCalendarEvent.get(eventId);
 	} catch (error) {
-		if ((await calendar.getCalendarPermissions()).granted) return null;
+		// Ошибка одинакова для удалённого события и для отсутствия доступа, их различает разрешение.
+		if ((await getCalendarPermissions()).granted) return null;
 
 		throw error;
 	}
 }
 
-/** Обновляет событие; `missing`, если его уже нет в календаре. */
+/** Обновляет событие; `missing` значит, что его уже нет в календаре. */
 export async function updateEvent(eventId: string, details: ICalendarEventDetails): Promise<'ok' | 'missing'> {
 	const event = await findEvent(eventId);
 
@@ -116,8 +83,8 @@ export async function updateEvent(eventId: string, details: ICalendarEventDetail
 	return 'ok';
 }
 
-/** Удаляет событие; если его уже нет в календаре, ничего не делает. */
-export async function deleteEvent(eventId: string): Promise<void> {
+/** Удаляет событие, если оно ещё есть в календаре. */
+export async function deleteEvent(eventId: string) {
 	const event = await findEvent(eventId);
 	await event?.delete();
 }

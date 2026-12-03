@@ -10,12 +10,10 @@ import { createStyles } from '@/shared/ui/theme';
 import { useDataFiles } from '../lib/hooks/useDataFiles.hook';
 import { DataRow } from './DataRow';
 
-/** Остров «Данные на телефоне»: экспорт в CSV и JSON и импорт из JSON. */
 export function DataFilesSetting() {
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const { operation, exportCsv, exportJson, importJson } = useDataFiles();
-	const busy = operation !== null;
+	const { busy, exportCsv, exportJson, importJson } = useDataFiles();
 
 	return (
 		<Island accessibilityLabel={t('data.a11y')} style={styles.island}>
@@ -27,21 +25,21 @@ export function DataFilesSetting() {
 				label={t('data.exportCsv')}
 				hint={t('data.exportCsvHint')}
 				disabled={busy}
-				onPress={() => void exportCsv()}
+				onPress={exportCsv}
 			/>
 			<DataRow
 				icon={IconDownload}
 				label={t('data.backup')}
 				hint={t('data.backupHint')}
 				disabled={busy}
-				onPress={() => void exportJson()}
+				onPress={exportJson}
 			/>
 			<DataRow
 				icon={IconUpload}
 				label={t('data.import')}
 				hint={t('data.importHint')}
 				disabled={busy}
-				onPress={() => void importJson()}
+				onPress={importJson}
 			/>
 		</Island>
 	);

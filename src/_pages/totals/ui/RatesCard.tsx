@@ -15,14 +15,14 @@ interface IRatesCardProps {
 
 const CODES = ['USD', 'EUR'] as const;
 
-/** Остров «Курсы ЦБ РФ»: курс доллара и евро и изменение за день или дата сохранённого курса. */
 export function RatesCard({ result }: IRatesCardProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const rates = result?.rates ?? null;
+	const rates = result?.rates;
+
+	// Для сохранённого курса важна его дата, а не изменение за день.
+	const cachedNote =
+		rates && result.source === 'cache' ? t('totals.ratesCachedNote', { date: formatRateDate(rates.date) }) : null;
 
 	return (
 		<Island style={styles.island} aria-label={t('totals.ratesA11y')}>
@@ -36,24 +36,20 @@ export function RatesCard({ result }: IRatesCardProps) {
 					</AppText>
 				)}
 			</View>
-			{rates
-				? CODES.map((code) => (
-						<RateLine
-							key={code}
-							code={code}
-							rate={rates[code]}
-							note={
-								result?.source === 'cache'
-									? t('totals.ratesCachedNote', { date: formatRateDate(rates.date) })
-									: formatRateDelta(rates[code].value, rates[code].previous)
-							}
-						/>
-					))
-				: result && (
-						<AppText color='ink2' style={styles.empty}>
-							{t('totals.noRates')}
-						</AppText>
-					)}
+			{rates &&
+				CODES.map((code) => (
+					<RateLine
+						key={code}
+						code={code}
+						value={rates[code].value}
+						note={cachedNote ?? formatRateDelta(rates[code].value, rates[code].previous)}
+					/>
+				))}
+			{result && !rates && (
+				<AppText color='ink2' style={styles.empty}>
+					{t('totals.noRates')}
+				</AppText>
+			)}
 		</Island>
 	);
 }

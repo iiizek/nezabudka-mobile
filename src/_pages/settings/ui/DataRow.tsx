@@ -8,11 +8,10 @@ interface IDataRowProps {
 	icon: IconComponent;
 	label: string;
 	hint: string;
-	disabled?: boolean;
+	disabled: boolean;
 	onPress: () => void;
 }
 
-/** Строка острова «Данные на телефоне»: иконка, название и подсказка о формате. */
 export function DataRow({ icon, label, hint, disabled, onPress }: IDataRowProps) {
 	const theme = useTheme();
 	const styles = useStyles();
@@ -21,7 +20,7 @@ export function DataRow({ icon, label, hint, disabled, onPress }: IDataRowProps)
 		<Pressable
 			accessibilityRole='button'
 			accessibilityLabel={`${label}, ${hint}`}
-			accessibilityState={{ disabled: !!disabled }}
+			accessibilityState={{ disabled }}
 			disabled={disabled}
 			onPress={onPress}
 			style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}

@@ -1,44 +1,40 @@
-import { Pressable, type PressableProps, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { formatDayMonth, formatMoney, useTranslation } from '@/shared/i18n';
+import { formatDayMonth, formatMoney } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { createStyles } from '@/shared/ui/theme';
 
+import { parseDay } from '../lib/payment-dates.utils';
 import { formatPaymentStatus, getPaymentStatus } from '../lib/payment-status.utils';
-import type { Currency } from '../model/payment.types';
+import type { Payment } from '../model/payment.types';
 import { paymentStatusPalette } from './payment-status.palette';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 
-interface IPaymentCardProps extends Omit<PressableProps, 'children' | 'style'> {
-	name: string;
-	amount: number;
-	currency: Currency;
-	due: Date;
+interface IPaymentCardProps {
+	payment: Payment;
+	today: Date;
+	onPress: () => void;
 }
 
-/** Показывает платёж одной карточкой: название, сумма, статус по сроку и дата срока. */
-export function PaymentCard({ name, amount, currency, due, ...props }: IPaymentCardProps) {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
-	useTranslation();
+export function PaymentCard({ payment, today, onPress }: IPaymentCardProps) {
 	const styles = useStyles();
-	const status = getPaymentStatus(due, new Date());
+	const due = parseDay(payment.due);
+	const status = getPaymentStatus(due, today);
 	const palette = paymentStatusPalette[status.kind];
 	const statusLabel = formatPaymentStatus(status);
-	const amountLabel = formatMoney(amount, currency);
+	const amountLabel = formatMoney(payment.amount, payment.currency);
 	const isOverdue = status.kind === 'overdue';
 
 	return (
 		<Pressable
 			accessibilityRole='button'
-			accessibilityLabel={`${name}, ${amountLabel}, ${statusLabel}`}
-			{...props}
+			accessibilityLabel={`${payment.name}, ${amountLabel}, ${statusLabel}`}
+			onPress={onPress}
 			style={({ pressed }) => [styles.card, isOverdue && styles.overdue, pressed && styles.pressed]}
 		>
 			<View style={styles.row}>
 				<AppText variant='cardTitle' style={styles.name}>
-					{name}
+					{payment.name}
 				</AppText>
 				<AppText variant='amount' color={isOverdue ? 'overdueInk' : 'ink'}>
 					{amountLabel}

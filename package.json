@@ -18,7 +18,10 @@
 		"icons": "npx -y @resvg/resvg-js-cli@2.6.2-beta.1 --fit-width 1024 assets/brand/icon.svg assets/images/icon.png && npx -y @resvg/resvg-js-cli@2.6.2-beta.1 --fit-width 48 assets/brand/icon.svg assets/images/favicon.png && npx -y @resvg/resvg-js-cli@2.6.2-beta.1 --fit-width 1024 assets/brand/adaptive-foreground.svg assets/images/android-icon-foreground.png && npx -y @resvg/resvg-js-cli@2.6.2-beta.1 --fit-width 1024 assets/brand/adaptive-monochrome.svg assets/images/android-icon-monochrome.png && npx -y @resvg/resvg-js-cli@2.6.2-beta.1 --fit-width 512 assets/brand/splash.svg assets/images/splash-icon.png"
 	},
 	"jest": {
-		"preset": "jest-expo"
+		"preset": "jest-expo",
+		"setupFiles": [
+			"./jest.setup.js"
+		]
 	},
 	"dependencies": {
 		"@expo-google-fonts/exo-2": "^0.4.2",

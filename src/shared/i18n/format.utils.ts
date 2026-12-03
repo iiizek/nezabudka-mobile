@@ -1,64 +1,57 @@
 import { i18n } from './i18n';
-import { type AppLanguage, localeTags } from './languages';
+import { localeTags } from './languages';
 
-const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+// Создавать форматтеры дорого, а при прокрутке списка они нужны десятки раз.
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** Возвращает язык, действующий в экземпляре i18n; неизвестный код сводится к русскому. */
-export function getCurrentLanguage(): AppLanguage {
-	return i18n.language === 'en' ? 'en' : 'ru';
+function getLocaleTag() {
+	return i18n.language === 'en' ? localeTags.en : localeTags.ru;
 }
 
 function getNumberFormat(options: Intl.NumberFormatOptions) {
-	const tag = localeTags[getCurrentLanguage()];
-	const key = `n|${tag}|${JSON.stringify(options)}`;
-	let format = cache.get(key);
+	const tag = getLocaleTag();
+	const key = tag + JSON.stringify(options);
+	const format = numberFormats.get(key) ?? new Intl.NumberFormat(tag, options);
+	numberFormats.set(key, format);
 
-	if (!format) {
-		format = new Intl.NumberFormat(tag, options);
-		cache.set(key, format);
-	}
-
-	return format as Intl.NumberFormat;
+	return format;
 }
 
 function getDateFormat(options: Intl.DateTimeFormatOptions) {
-	const tag = localeTags[getCurrentLanguage()];
-	const key = `d|${tag}|${JSON.stringify(options)}`;
-	let format = cache.get(key);
+	const tag = getLocaleTag();
+	const key = tag + JSON.stringify(options);
+	const format = dateFormats.get(key) ?? new Intl.DateTimeFormat(tag, options);
+	dateFormats.set(key, format);
 
-	if (!format) {
-		format = new Intl.DateTimeFormat(tag, options);
-		cache.set(key, format);
-	}
-
-	return format as Intl.DateTimeFormat;
+	return format;
 }
 
-/** Форматирует сумму как деньги в валюте; `whole` убирает копейки. */
-export function formatMoney(amount: number, currency: string, whole = false): string {
+/** Форматирует сумму в валюте; `whole` убирает копейки. */
+export function formatMoney(amount: number, currency: string, { whole = false } = {}): string {
 	const digits = whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
 
 	return getNumberFormat({ style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...digits }).format(amount);
 }
 
-/** Форматирует число с фиксированным числом знаков после запятой, без знака валюты. */
+/** Форматирует число с заданным количеством знаков после запятой. */
 export function formatNumber(value: number, fractionDigits: number): string {
 	return getNumberFormat({ minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(
 		value
 	);
 }
 
-/** Форматирует день с месяцем: «20 ноября» или «November 20». */
+/** Форматирует день и месяц: «20 ноября». */
 export function formatDayMonth(date: Date): string {
 	return getDateFormat({ day: 'numeric', month: 'long' }).format(date);
 }
 
-/** Форматирует день с месяцем и годом. */
+/** Форматирует день, месяц и год: «20 ноября 2026 г.». */
 export function formatDayMonthYear(date: Date): string {
 	return getDateFormat({ day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
-/** Возвращает название месяца: полное или краткое, как отдаёт `Intl`. */
+/** Возвращает название месяца, полное или сокращённое. */
 export function formatMonthName(date: Date, style: 'long' | 'short'): string {
 	return getDateFormat({ month: style }).format(date);
 }

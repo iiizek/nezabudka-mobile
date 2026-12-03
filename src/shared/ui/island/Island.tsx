@@ -2,7 +2,7 @@ import { View, type ViewProps } from 'react-native';
 
 import { createStyles } from '../theme';
 
-/** Остров Islands: светлая поверхность со скруглением на холсте экрана. */
+/** Скруглённая карточка на фоне экрана, основной блок интерфейса. */
 export function Island({ style, ...props }: ViewProps) {
 	const styles = useStyles();
 

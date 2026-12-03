@@ -6,57 +6,50 @@ import {
 	type IWritableCalendar,
 	listWritableCalendars,
 	requestCalendarAccess,
+	updateEvent,
 } from '@/shared/api/calendar.api';
-import { formatMoney } from '@/shared/i18n';
+import { createTaskQueue } from '@/shared/lib/task-queue';
 
 import { buildEventDetails, getEventSignature, resolveCalendar } from '../lib/calendar-sync.utils';
-import { enqueueCalendarTask } from './calendar-sync.queue';
 import { useCalendarSyncStore } from './calendar-sync.store';
 
-export type AddAllResult =
-	| { kind: 'unavailable' | 'denied' | 'noCalendars' | 'empty' | 'allLinked' }
-	| { kind: 'added'; added: number; failed: number };
+type AddAllResult =
+	{ kind: 'empty' | 'allLinked' | 'denied' | 'noCalendars' } | { kind: 'added'; added: number; failed: number };
 
-export type RemoveAllResult =
-	{ kind: 'unavailable' | 'denied' | 'empty' } | { kind: 'removed'; removed: number; failed: number };
+type RemoveAllResult = { kind: 'denied' } | { kind: 'removed'; removed: number; failed: number };
 
-export type LoadCalendarsResult =
-	{ kind: 'unavailable' | 'denied' } | { kind: 'ok'; calendars: IWritableCalendar[]; selectedId: string | null };
+type LoadCalendarsResult =
+	{ kind: 'denied' } | { kind: 'ok'; calendars: IWritableCalendar[]; selectedId: string | null };
 
-/** Создаёт события активным платежам без события в выбранном календаре, а без выбора — в календаре по умолчанию. */
+// Кнопки в настройках и слежение за платежами меняют одни и те же события, поэтому работают по очереди.
+const enqueue = createTaskQueue();
+
+/** Создаёт события всем платежам, у которых события ещё нет. */
 export function addAllEvents(): Promise<AddAllResult> {
-	return enqueueCalendarTask(async () => {
-		if (!isCalendarAvailable()) return { kind: 'unavailable' };
-
+	return enqueue(async () => {
 		const { payments } = usePaymentStore.getState();
+		const { calendarId, events, setCalendar, linkEvent } = useCalendarSyncStore.getState();
+		const pending = payments.filter((payment) => !events[payment.id]);
 
 		if (payments.length === 0) return { kind: 'empty' };
-
-		const { events } = useCalendarSyncStore.getState();
-		const pending = payments.filter((payment) => !events[payment.id]);
 
 		if (pending.length === 0) return { kind: 'allLinked' };
 
 		if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
-		const calendar = resolveCalendar(useCalendarSyncStore.getState().calendarId, await listWritableCalendars());
+		const calendar = resolveCalendar(calendarId, await listWritableCalendars());
 
 		if (!calendar) return { kind: 'noCalendars' };
 
-		useCalendarSyncStore.getState().setCalendar(calendar.id, calendar.title);
+		setCalendar(calendar.id, calendar.title);
 
 		let added = 0;
 		let failed = 0;
 
-		for (const { id } of pending) {
-			// Платёж мог измениться или пропасть, пока создавались прошлые события.
-			const payment = usePaymentStore.getState().payments.find((item) => item.id === id);
-
-			if (!payment) continue;
-
+		for (const payment of pending) {
 			try {
-				const eventId = await createEvent(calendar.id, buildEventDetails(payment, formatMoney));
-				useCalendarSyncStore.getState().linkEvent(id, { eventId, signature: getEventSignature(payment) });
+				const eventId = await createEvent(calendar.id, buildEventDetails(payment));
+				linkEvent(payment.id, { eventId, signature: getEventSignature(payment) });
 				added += 1;
 			} catch (error) {
 				console.warn('Не удалось создать событие календаря', error);
@@ -68,24 +61,20 @@ export function addAllEvents(): Promise<AddAllResult> {
 	});
 }
 
-/** Удаляет все события приложения из календаря и стирает связи; уже отсутствующее событие не считается ошибкой. */
+/** Удаляет из календаря все события приложения. */
 export function removeAllEvents(): Promise<RemoveAllResult> {
-	return enqueueCalendarTask(async () => {
-		if (!isCalendarAvailable()) return { kind: 'unavailable' };
-
-		const links = Object.entries(useCalendarSyncStore.getState().events);
-
-		if (links.length === 0) return { kind: 'empty' };
+	return enqueue(async () => {
+		const { events, unlinkEvent } = useCalendarSyncStore.getState();
 
 		if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
 		let removed = 0;
 		let failed = 0;
 
-		for (const [paymentId, link] of links) {
+		for (const [paymentId, { eventId }] of Object.entries(events)) {
 			try {
-				await deleteEvent(link.eventId);
-				useCalendarSyncStore.getState().unlinkEvent(paymentId);
+				await deleteEvent(eventId);
+				unlinkEvent(paymentId);
 				removed += 1;
 			} catch (error) {
 				console.warn('Не удалось удалить событие календаря', error);
@@ -97,21 +86,47 @@ export function removeAllEvents(): Promise<RemoveAllResult> {
 	});
 }
 
-/** Читает календари телефона, доступные для записи, и отмечает тот, что будет использован. */
-export function loadCalendars(): Promise<LoadCalendarsResult> {
-	return enqueueCalendarTask(async () => {
-		if (!isCalendarAvailable()) return { kind: 'unavailable' };
+/** Читает календари телефона и отмечает тот, в который попадут новые события. */
+export async function loadCalendars(): Promise<LoadCalendarsResult> {
+	if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
-		if (!(await requestCalendarAccess())) return { kind: 'denied' };
+	const calendars = await listWritableCalendars();
+	const selected = resolveCalendar(useCalendarSyncStore.getState().calendarId, calendars);
 
-		const calendars = await listWritableCalendars();
-		const selected = resolveCalendar(useCalendarSyncStore.getState().calendarId, calendars);
-
-		return { kind: 'ok', calendars, selectedId: selected?.id ?? null };
-	});
+	return { kind: 'ok', calendars, selectedId: selected?.id ?? null };
 }
 
-/** Запоминает календарь для новых событий; созданные раньше остаются на месте. */
-export function chooseCalendar(calendar: Pick<IWritableCalendar, 'id' | 'title'>) {
-	useCalendarSyncStore.getState().setCalendar(calendar.id, calendar.title);
+async function updateEvents() {
+	const { payments } = usePaymentStore.getState();
+	const { events, linkEvent, unlinkEvent } = useCalendarSyncStore.getState();
+
+	for (const [paymentId, { eventId, signature }] of Object.entries(events)) {
+		const payment = payments.find((item) => item.id === paymentId);
+
+		try {
+			if (!payment) {
+				await deleteEvent(eventId);
+				unlinkEvent(paymentId);
+			} else if (getEventSignature(payment) !== signature) {
+				const result = await updateEvent(eventId, buildEventDetails(payment));
+
+				if (result === 'missing') unlinkEvent(paymentId);
+				else linkEvent(paymentId, { eventId, signature: getEventSignature(payment) });
+			}
+		} catch (error) {
+			// Событие остаётся в сторе, и следующая проверка попробует снова.
+			console.warn('Не удалось обновить событие календаря', error);
+		}
+	}
+}
+
+/** Обновляет события при запуске и после каждого изменения платежей; возвращает функцию остановки. */
+export function startCalendarSync() {
+	if (!isCalendarAvailable()) return;
+
+	void enqueue(updateEvents);
+
+	return usePaymentStore.subscribe((state, prev) => {
+		if (state.payments !== prev.payments) void enqueue(updateEvents);
+	});
 }

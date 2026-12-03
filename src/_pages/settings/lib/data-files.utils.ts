@@ -1,7 +1,8 @@
 import { buildBackupDocument, parseBackupDocument } from '@/features/cloud-backup';
 import { type IPaymentSnapshot, type Payment, toDayString } from '@/entities/payment';
 
-const CSV_BOM = '﻿';
+// Метка порядка байтов: без неё Excel неверно читает кириллицу.
+const BOM = '\uFEFF';
 const CSV_SEPARATOR = ';';
 const CSV_HEADER = ['name', 'amount', 'currency', 'due', 'repeat', 'remindDays', 'note', 'status'];
 
@@ -22,7 +23,7 @@ function toCsvRow(payment: Payment, status: 'active' | 'archived'): string[] {
 	];
 }
 
-/** Собирает таблицу CSV с активными платежами, затем архивными; заголовки не зависят от языка. */
+/** Собирает таблицу CSV: активные платежи, затем архивные. */
 export function buildPaymentsCsv(snapshot: IPaymentSnapshot): string {
 	const rows = [
 		CSV_HEADER,
@@ -30,28 +31,25 @@ export function buildPaymentsCsv(snapshot: IPaymentSnapshot): string {
 		...snapshot.archived.map((payment) => toCsvRow(payment, 'archived')),
 	];
 
-	return CSV_BOM + rows.map((row) => row.map(escapeCsvField).join(CSV_SEPARATOR)).join('\r\n') + '\r\n';
+	const lines = rows.map((row) => row.map(escapeCsvField).join(CSV_SEPARATOR));
+
+	return `${BOM}${lines.join('\r\n')}\r\n`;
 }
 
-/** Собирает текст файла резервной копии в формате версии 1. */
+/** Собирает текст файла резервной копии. */
 export function buildBackupText(snapshot: IPaymentSnapshot): string {
 	return JSON.stringify(buildBackupDocument(snapshot), null, 2);
 }
 
-/** Возвращает `true`, если нет ни платежей, ни архива, ни истории. */
-export function isSnapshotEmpty(snapshot: IPaymentSnapshot): boolean {
-	return snapshot.payments.length + snapshot.archived.length + snapshot.history.length === 0;
-}
-
-/** Строит имя файла экспорта с локальной датой, например `nezabudka-backup-2026-11-24.json`. */
+/** Строит имя файла вида `nezabudka-backup-2026-11-24.json`. */
 export function buildExportFileName(kind: 'payments' | 'backup', date: Date): string {
 	return `nezabudka-${kind}-${toDayString(date)}.${kind === 'payments' ? 'csv' : 'json'}`;
 }
 
-/** Разбирает текст файла резервной копии; непригодный файл возвращает как `null`. */
+/** Разбирает файл резервной копии; `null` значит, что файл не подходит. */
 export function parseBackupText(text: string): IPaymentSnapshot | null {
 	try {
-		return parseBackupDocument(JSON.parse(text.replace(/^﻿/, '')));
+		return parseBackupDocument(JSON.parse(text.replace(BOM, '')));
 	} catch {
 		return null;
 	}

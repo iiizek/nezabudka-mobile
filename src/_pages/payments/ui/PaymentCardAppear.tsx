@@ -8,12 +8,11 @@ const STAGGER_MS = 40;
 
 interface IPaymentCardAppearProps {
 	index: number;
-	/** Пока окно появления открыто, карточка проявляется; позже монтируется сразу. */
 	active: boolean;
 	children: ReactNode;
 }
 
-/** Проявляет карточку снизу с задержкой по номеру, если окно появления открыто. */
+/** Проявляет карточки снизу по очереди, пока `active`. */
 export function PaymentCardAppear({ index, active, children }: IPaymentCardAppearProps) {
 	const theme = useTheme();
 	const reducedMotion = useReducedMotion();

@@ -23,11 +23,7 @@ function describeBackup(backup: BackupStatus): string {
 	}
 }
 
-/** Вошедший пользователь: email, строка о копии, кнопки «Сохранить», «Восстановить» и выход. */
 export function CloudAccount() {
-	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
-	'use no memo';
-
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const email = useCloudStore((s) => s.email);
@@ -45,12 +41,7 @@ export function CloudAccount() {
 						{describeBackup(backup)}
 					</AppText>
 				</View>
-				<IconButton
-					icon={IconLogout}
-					accessibilityLabel={t('cloud.logOut')}
-					color='ink2'
-					onPress={() => void logOut()}
-				/>
+				<IconButton icon={IconLogout} accessibilityLabel={t('cloud.logOut')} color='ink2' onPress={logOut} />
 			</View>
 			<View style={styles.actions}>
 				<View style={styles.action}>
@@ -58,7 +49,7 @@ export function CloudAccount() {
 						label={t('cloud.save')}
 						loading={operation === 'save'}
 						disabled={operation === 'restore'}
-						onPress={() => void save()}
+						onPress={save}
 					/>
 				</View>
 				<View style={styles.action}>
@@ -67,7 +58,7 @@ export function CloudAccount() {
 						variant='secondary'
 						loading={operation === 'restore'}
 						disabled={operation === 'save'}
-						onPress={() => void restore()}
+						onPress={restore}
 					/>
 				</View>
 			</View>

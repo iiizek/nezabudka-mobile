@@ -13,26 +13,25 @@ interface ICalendarListProps {
 	onSelect: (calendar: IWritableCalendar) => void;
 }
 
-/** Список календарей телефона, доступных для записи: название, аккаунт и отметка выбранного. */
 export function CalendarList({ calendars, selectedId, onSelect }: ICalendarListProps) {
 	const theme = useTheme();
 	const styles = useStyles();
 	const { t } = useTranslation();
 
 	return (
-		<View accessibilityRole='radiogroup' accessibilityLabel={t('calendar.listTitle')}>
+		<View role='radiogroup' accessibilityLabel={t('calendar.listTitle')}>
 			{calendars.map((calendar) => {
 				const selected = calendar.id === selectedId;
 
 				return (
 					<Pressable
 						key={calendar.id}
-						accessibilityRole='radio'
+						role='radio'
 						accessibilityLabel={t('calendar.option', {
 							title: calendar.title,
 							account: calendar.accountName,
 						})}
-						accessibilityState={{ selected }}
+						aria-checked={selected}
 						onPress={() => onSelect(calendar)}
 						style={({ pressed }) => [styles.row, pressed && styles.pressed]}
 					>

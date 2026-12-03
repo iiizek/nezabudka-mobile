@@ -9,7 +9,6 @@ interface IPaymentUndoSnackProps {
 	onUndo: () => void;
 }
 
-/** Плашка внизу экрана после оплаты: сообщение и кнопка «Отменить». */
 export function PaymentUndoSnack({ message, onUndo }: IPaymentUndoSnackProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();

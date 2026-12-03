@@ -11,26 +11,13 @@ const authMessages: Record<string, string> = {
 	'auth/too-many-requests': 'cloud.errors.tooManyRequests',
 };
 
-const offlineCodes = ['cloud/timeout', 'unavailable', 'firestore/unavailable', 'auth/network-request-failed'];
+const offlineCodes = ['cloud/timeout', 'unavailable', 'auth/network-request-failed'];
 
-function getCode(error: unknown): string {
-	if (typeof error === 'object' && error !== null && 'code' in error) {
-		return String((error as { code: unknown }).code);
-	}
-
-	return '';
-}
-
-/** Сообщает, что ошибка означает отсутствие связи с облаком. */
-export function isOfflineError(error: unknown): boolean {
-	return offlineCodes.includes(getCode(error));
-}
-
-/** Превращает ошибку облака в сообщение на языке интерфейса: `auth` для входа и регистрации, `backup` для сохранения и восстановления. */
+/** Превращает ошибку облака в понятное сообщение; `context` — вход в аккаунт или работа с копией. */
 export function describeCloudError(error: unknown, context: 'auth' | 'backup'): string {
-	if (context === 'auth') {
-		return i18n.t(authMessages[getCode(error)] ?? 'cloud.errors.authFailed');
-	}
+	const code = String((error as { code?: unknown } | null)?.code);
 
-	return i18n.t(isOfflineError(error) ? 'cloud.errors.backupOffline' : 'cloud.errors.backupFailed');
+	if (context === 'auth') return i18n.t(authMessages[code] ?? 'cloud.errors.authFailed');
+
+	return i18n.t(offlineCodes.includes(code) ? 'cloud.errors.backupOffline' : 'cloud.errors.backupFailed');
 }

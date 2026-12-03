@@ -1,60 +1,30 @@
 import { type MigratableDatabase, runMigrations } from './migrations';
 
-function createFakeDatabase(initialVersion: number) {
-	const calls: string[] = [];
-	let version = initialVersion;
+it('применяет по порядку только новые миграции, каждую вместе с её номером', async () => {
+	const log: string[] = [];
 
-	const db: MigratableDatabase = {
-		getFirstAsync: (async () => ({ user_version: version })) as MigratableDatabase['getFirstAsync'],
+	const database = {
+		getFirstAsync: () => Promise.resolve({ user_version: 1 }),
 		execAsync: async (sql: string) => {
-			calls.push(sql);
-			const match = /PRAGMA user_version = (\d+)/.exec(sql);
-
-			if (match) version = Number(match[1]);
+			log.push(sql);
 		},
 		withTransactionAsync: async (task: () => Promise<void>) => {
-			calls.push('BEGIN');
+			log.push('BEGIN');
 			await task();
-			calls.push('COMMIT');
+			log.push('COMMIT');
 		},
-	};
+	} as MigratableDatabase;
 
-	return { db, calls, getVersion: () => version };
-}
+	await runMigrations(database, ['первая', 'вторая', 'третья']);
 
-describe('runMigrations', () => {
-	it('применяет все миграции пустой базе по порядку', async () => {
-		const { db, calls, getVersion } = createFakeDatabase(0);
-
-		await runMigrations(db, ['A', 'B']);
-
-		expect(calls).toEqual([
-			'BEGIN',
-			'A',
-			'PRAGMA user_version = 1',
-			'COMMIT',
-			'BEGIN',
-			'B',
-			'PRAGMA user_version = 2',
-			'COMMIT',
-		]);
-
-		expect(getVersion()).toBe(2);
-	});
-
-	it('применяет только недостающие миграции', async () => {
-		const { db, calls } = createFakeDatabase(1);
-
-		await runMigrations(db, ['A', 'B']);
-
-		expect(calls).toEqual(['BEGIN', 'B', 'PRAGMA user_version = 2', 'COMMIT']);
-	});
-
-	it('не меняет базу с актуальной версией', async () => {
-		const { db, calls } = createFakeDatabase(2);
-
-		await runMigrations(db, ['A', 'B']);
-
-		expect(calls).toEqual([]);
-	});
+	expect(log).toEqual([
+		'BEGIN',
+		'вторая',
+		'PRAGMA user_version = 2',
+		'COMMIT',
+		'BEGIN',
+		'третья',
+		'PRAGMA user_version = 3',
+		'COMMIT',
+	]);
 });

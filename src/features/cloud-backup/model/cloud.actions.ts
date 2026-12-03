@@ -1,4 +1,4 @@
-import { usePaymentStore } from '@/entities/payment';
+import { getPaymentSnapshot, isSnapshotEmpty, usePaymentStore } from '@/entities/payment';
 import {
 	readBackupDocument,
 	signInWithEmail,
@@ -8,21 +8,14 @@ import {
 } from '@/shared/api/firebase.api';
 
 import { buildBackupDocument, getBackupInfo, type IBackupInfo, parseBackupDocument } from '../lib/backup.utils';
-import { describeCloudError, isOfflineError } from '../lib/cloud-errors.utils';
+import { describeCloudError } from '../lib/cloud-errors.utils';
 import { useCloudStore } from './cloud.store';
 
-/** Итог входа, регистрации или выхода: либо успех, либо сообщение для экрана. */
-export type AuthResult = { ok: true } | { ok: false; message: string };
+type AuthResult = { ok: true } | { ok: false; message: string };
 
-export type SaveResult =
-	| { kind: 'saved'; info: IBackupInfo }
-	| { kind: 'cancelled' | 'busy' }
-	| { kind: 'offline' | 'error'; message: string };
+type SaveResult = { kind: 'saved'; info: IBackupInfo } | { kind: 'cancelled' } | { kind: 'error'; message: string };
 
-export type RestoreResult =
-	| { kind: 'restored'; paymentCount: number }
-	| { kind: 'none' | 'cancelled' | 'corrupt' | 'busy' }
-	| { kind: 'offline' | 'error'; message: string };
+type RestoreResult = { kind: 'restored' | 'none' | 'cancelled' | 'corrupt' } | { kind: 'error'; message: string };
 
 async function runAuth(action: () => Promise<void>): Promise<AuthResult> {
 	try {
@@ -34,7 +27,6 @@ async function runAuth(action: () => Promise<void>): Promise<AuthResult> {
 	}
 }
 
-/** Входит по email и паролю. */
 export function signIn(email: string, password: string) {
 	return runAuth(() => signInWithEmail(email, password));
 }
@@ -49,53 +41,32 @@ export function signOut() {
 	return runAuth(signOutCloud);
 }
 
-let backupBusy = false;
-
-function failure(error: unknown) {
-	return { kind: isOfflineError(error) ? 'offline' : 'error', message: describeCloudError(error, 'backup') } as const;
-}
-
-/** Записывает платежи, архив и историю в облако; для пустого набора сначала спрашивает подтверждение. */
+/** Сохраняет платежи в облако; пустой список — только после подтверждения, чтобы не затереть копию случайно. */
 export async function saveBackup(confirmEmpty: () => Promise<boolean>): Promise<SaveResult> {
-	const uid = useCloudStore.getState().uid;
+	const { uid } = useCloudStore.getState();
+	const snapshot = getPaymentSnapshot();
 
-	if (backupBusy) return { kind: 'busy' };
-
-	if (!uid) return failure(null);
-
-	backupBusy = true;
+	if (!uid || (isSnapshotEmpty(snapshot) && !(await confirmEmpty()))) return { kind: 'cancelled' };
 
 	try {
-		const { payments, archived, history } = usePaymentStore.getState();
-
-		if (payments.length + archived.length + history.length === 0 && !(await confirmEmpty())) {
-			return { kind: 'cancelled' };
-		}
-
-		const document = buildBackupDocument({ payments, archived, history });
-		await writeBackupDocument(uid, document);
-
-		const info = { savedAt: new Date(), paymentCount: payments.length };
-
-		if (useCloudStore.getState().uid === uid) useCloudStore.getState().setBackup({ state: 'ready', ...info });
-
-		return { kind: 'saved', info };
+		await writeBackupDocument(uid, buildBackupDocument(snapshot));
 	} catch (error) {
-		return failure(error);
-	} finally {
-		backupBusy = false;
+		return { kind: 'error', message: describeCloudError(error, 'backup') };
 	}
+
+	const info = { savedAt: new Date(), paymentCount: snapshot.payments.length };
+
+	// Пока копия записывалась, пользователь мог выйти или сменить аккаунт.
+	if (useCloudStore.getState().uid === uid) useCloudStore.getState().setBackup({ state: 'ready', ...info });
+
+	return { kind: 'saved', info };
 }
 
-/** Читает копию, проверяет её, спрашивает подтверждение и заменяет данные на телефоне. */
+/** Заменяет платежи на телефоне данными из облака после подтверждения. */
 export async function restoreBackup(confirmRestore: (info: IBackupInfo) => Promise<boolean>): Promise<RestoreResult> {
-	const uid = useCloudStore.getState().uid;
+	const { uid } = useCloudStore.getState();
 
-	if (backupBusy) return { kind: 'busy' };
-
-	if (!uid) return failure(null);
-
-	backupBusy = true;
+	if (!uid) return { kind: 'cancelled' };
 
 	try {
 		const record = await readBackupDocument(uid);
@@ -106,14 +77,12 @@ export async function restoreBackup(confirmRestore: (info: IBackupInfo) => Promi
 
 		if (!snapshot) return { kind: 'corrupt' };
 
-		if (!(await confirmRestore(getBackupInfo(record.savedAt, record.data)))) return { kind: 'cancelled' };
+		if (!(await confirmRestore(getBackupInfo(record)))) return { kind: 'cancelled' };
 
 		usePaymentStore.getState().restoreSnapshot(snapshot);
 
-		return { kind: 'restored', paymentCount: snapshot.payments.length };
+		return { kind: 'restored' };
 	} catch (error) {
-		return failure(error);
-	} finally {
-		backupBusy = false;
+		return { kind: 'error', message: describeCloudError(error, 'backup') };
 	}
 }

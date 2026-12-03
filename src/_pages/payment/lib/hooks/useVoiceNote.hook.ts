@@ -1,92 +1,59 @@
-import { useRef } from 'react';
 import { Alert } from 'react-native';
 
-import { deleteNoteFile, type IVoiceNote, persistRecording, useVoiceNotesStore } from '@/features/voice-notes';
+import { type IVoiceNote, removeVoiceNote, saveVoiceNote, useVoiceNotesStore } from '@/features/voice-notes';
 import { i18n } from '@/shared/i18n';
+import { confirmAction } from '@/shared/lib/confirm-action';
+import { useOperation } from '@/shared/lib/useOperation.hook';
 
 import { useVoiceRecorder } from './useVoiceRecorder.hook';
 
-function confirm(title: string, message: string, action: string): Promise<boolean> {
-	return new Promise((resolve) => {
-		Alert.alert(
-			title,
-			message,
-			[
-				{ text: i18n.t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
-				{ text: action, style: 'destructive', onPress: () => resolve(true) },
-			],
-			{ cancelable: true, onDismiss: () => resolve(false) }
-		);
+function confirmReplace() {
+	return confirmAction({
+		title: i18n.t('voiceNote.replaceTitle'),
+		message: i18n.t('voiceNote.replaceMessage'),
+		action: i18n.t('voiceNote.replace'),
 	});
 }
 
-/** Собирает работу с заметкой платежа: запись с подтверждением замены, сохранение и удаление. */
+/** Записывает, заменяет и удаляет голосовую заметку платежа; замену и удаление подтверждает пользователь. */
 export function useVoiceNote(paymentId: string) {
-	const note = useVoiceNotesStore((state) => state.notes[paymentId]);
-	const asking = useRef(false);
+	const note = useVoiceNotesStore((s) => s.notes[paymentId]);
+	const { operation, run } = useOperation<'start'>();
+	const { recording, elapsedMs, start, stop } = useVoiceRecorder(save);
 
 	function save(recorded: IVoiceNote) {
 		try {
-			const stored = persistRecording(recorded.uri, paymentId);
-			const { notes, setNote } = useVoiceNotesStore.getState();
-			const previous = notes[paymentId];
-			setNote(paymentId, { uri: stored, durationMs: recorded.durationMs });
-
-			if (previous) deleteNoteFile(previous.uri);
+			saveVoiceNote(paymentId, recorded);
 		} catch (error) {
 			console.warn('Не удалось сохранить голосовую заметку', error);
 			Alert.alert(i18n.t('voiceNote.recordError'));
-		} finally {
-			deleteNoteFile(recorded.uri);
 		}
 	}
 
-	const recorder = useVoiceRecorder(save);
+	const record = () =>
+		run('start', async () => {
+			if (note && !(await confirmReplace())) return;
 
-	async function record() {
-		if (asking.current) return;
-
-		asking.current = true;
-
-		try {
-			const replace = note
-				? await confirm(
-						i18n.t('voiceNote.replaceTitle'),
-						i18n.t('voiceNote.replaceMessage'),
-						i18n.t('voiceNote.replace')
-					)
-				: true;
-
-			if (replace) await recorder.start();
-		} finally {
-			asking.current = false;
-		}
-	}
+			await start();
+		});
 
 	async function remove() {
-		const current = useVoiceNotesStore.getState().notes[paymentId];
+		const confirmed = await confirmAction({
+			title: i18n.t('voiceNote.removeTitle'),
+			message: i18n.t('voiceNote.removeMessage'),
+			action: i18n.t('common.delete'),
+		});
 
-		if (!current) return;
-
-		const agreed = await confirm(
-			i18n.t('voiceNote.removeTitle'),
-			i18n.t('voiceNote.removeMessage'),
-			i18n.t('common.delete')
-		);
-
-		if (!agreed) return;
-
-		deleteNoteFile(current.uri);
-		useVoiceNotesStore.getState().removeNote(paymentId);
+		if (confirmed) removeVoiceNote(paymentId);
 	}
 
 	return {
 		note,
-		recording: recorder.recording,
-		starting: recorder.starting,
-		elapsedMs: recorder.elapsedMs,
+		recording,
+		elapsedMs,
+		starting: operation !== null,
 		record,
-		stop: recorder.stop,
+		stop,
 		remove,
 	};
 }

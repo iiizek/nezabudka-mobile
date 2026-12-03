@@ -1,30 +1,25 @@
 import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
 
 import { useReceiptPhotoActions, useReceiptPhotosStore } from '@/features/receipt-photos';
 import { useTranslation } from '@/shared/i18n';
-import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
+import { LabeledField } from '@/shared/ui/labeled-field';
 import { createStyles } from '@/shared/ui/theme';
 
 interface IReceiptPhotoSectionProps {
 	paymentId: string;
 }
 
-/** Блок «Фото чека» существующего платежа: миниатюра, съёмка и выбор из галереи. */
 export function ReceiptPhotoSection({ paymentId }: IReceiptPhotoSectionProps) {
 	const styles = useStyles();
 	const { t } = useTranslation();
-	const router = useRouter();
-	const photo = useReceiptPhotosStore((state) => state.photos[paymentId]);
+	const photo = useReceiptPhotosStore((s) => s.photos[paymentId]);
 	const { busy, take, pick } = useReceiptPhotoActions(paymentId);
 
 	return (
-		<View style={styles.root}>
-			<AppText variant='label' color='ink2'>
-				{t('receiptPhoto.title')}
-			</AppText>
+		<LabeledField label={t('receiptPhoto.title')}>
 			<View style={styles.row}>
 				{photo && (
 					<Pressable
@@ -51,14 +46,11 @@ export function ReceiptPhotoSection({ paymentId }: IReceiptPhotoSectionProps) {
 					<Button variant='secondary' label={t('receiptPhoto.pick')} onPress={pick} disabled={busy} />
 				</View>
 			</View>
-		</View>
+		</LabeledField>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	root: {
-		gap: t.space.xs,
-	},
 	row: {
 		flexDirection: 'row',
 		gap: t.space.sm,

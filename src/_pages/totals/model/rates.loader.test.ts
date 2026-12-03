@@ -1,6 +1,13 @@
-import type { ICbrRates } from '@/shared/api/rates.api';
+import { fetchCbrRates, type ICbrRates } from '@/shared/api/rates.api';
 
 import { resolveRates } from './rates.loader';
+
+const mockDatabase = { getAllAsync: jest.fn(), runAsync: jest.fn() };
+
+jest.mock('@/shared/api/rates.api', () => ({ fetchCbrRates: jest.fn() }));
+jest.mock('@/shared/db/database', () => ({ openDatabase: () => Promise.resolve(mockDatabase) }));
+
+const mockFetch = jest.mocked(fetchCbrRates);
 
 const fresh: ICbrRates = {
 	date: '2026-11-24',
@@ -8,61 +15,60 @@ const fresh: ICbrRates = {
 	EUR: { value: 96, previous: 95 },
 };
 
-const stored: ICbrRates = { ...fresh, date: '2026-11-20' };
+beforeEach(() => {
+	jest.spyOn(console, 'warn').mockImplementation();
+	mockFetch.mockReset().mockResolvedValue(fresh);
+	mockDatabase.getAllAsync.mockReset().mockResolvedValue([]);
+	mockDatabase.runAsync.mockReset();
+});
 
-function createDeps() {
-	return {
-		fetchRates: jest.fn<Promise<ICbrRates>, []>().mockResolvedValue(fresh),
-		readCache: jest.fn<Promise<ICbrRates | null>, []>().mockResolvedValue(stored),
-		writeCache: jest.fn<Promise<void>, [ICbrRates]>().mockResolvedValue(undefined),
-	};
-}
+describe('курсы ЦБ', () => {
+	it('берёт курсы из сети и сохраняет их', async () => {
+		expect(await resolveRates()).toEqual({ rates: fresh, source: 'network' });
 
-describe('resolveRates', () => {
-	beforeEach(() => {
-		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		expect(mockDatabase.runAsync).toHaveBeenCalledWith(expect.any(String), [
+			'USD',
+			81,
+			80,
+			'2026-11-24',
+			'EUR',
+			96,
+			95,
+			'2026-11-24',
+		]);
 	});
 
-	afterEach(() => {
-		jest.restoreAllMocks();
+	it('показывает свежие курсы, даже если сохранить их не удалось', async () => {
+		mockDatabase.runAsync.mockRejectedValue(new Error('нет места'));
+
+		expect(await resolveRates()).toEqual({ rates: fresh, source: 'network' });
 	});
 
-	it('возвращает курс из сети и записывает его', async () => {
-		const deps = createDeps();
+	it('без сети берёт сохранённые курсы', async () => {
+		mockFetch.mockRejectedValue(new Error('нет сети'));
 
-		await expect(resolveRates(deps)).resolves.toEqual({ rates: fresh, source: 'network' });
-		expect(deps.writeCache).toHaveBeenCalledWith(fresh);
-		expect(deps.readCache).not.toHaveBeenCalled();
+		mockDatabase.getAllAsync.mockResolvedValue([
+			{ code: 'EUR', value: 95.4, previous: 95.5, rate_date: '2026-11-20' },
+			{ code: 'USD', value: 80.8, previous: 80.5, rate_date: '2026-11-20' },
+		]);
+
+		expect(await resolveRates()).toEqual({
+			rates: {
+				date: '2026-11-20',
+				USD: { value: 80.8, previous: 80.5 },
+				EUR: { value: 95.4, previous: 95.5 },
+			},
+			source: 'cache',
+		});
 	});
 
-	it('берёт сохранённый курс, если сеть не ответила', async () => {
-		const deps = createDeps();
-		deps.fetchRates.mockRejectedValue(new Error('нет сети'));
+	it('без сети и без сохранённых курсов возвращает пустой результат', async () => {
+		mockFetch.mockRejectedValue(new Error('нет сети'));
 
-		await expect(resolveRates(deps)).resolves.toEqual({ rates: stored, source: 'cache' });
-		expect(deps.writeCache).not.toHaveBeenCalled();
-	});
+		expect(await resolveRates()).toEqual({ rates: null, source: 'none' });
 
-	it('возвращает none, если нет ни сети, ни сохранённого курса', async () => {
-		const deps = createDeps();
-		deps.fetchRates.mockRejectedValue(new Error('нет сети'));
-		deps.readCache.mockResolvedValue(null);
+		mockDatabase.getAllAsync.mockRejectedValue(new Error('база не читается'));
 
-		await expect(resolveRates(deps)).resolves.toEqual({ rates: null, source: 'none' });
-	});
-
-	it('показывает свежий курс, даже если запись не удалась', async () => {
-		const deps = createDeps();
-		deps.writeCache.mockRejectedValue(new Error('диск полон'));
-
-		await expect(resolveRates(deps)).resolves.toEqual({ rates: fresh, source: 'network' });
-	});
-
-	it('возвращает none, если не удалось прочитать сохранённый курс', async () => {
-		const deps = createDeps();
-		deps.fetchRates.mockRejectedValue(new Error('нет сети'));
-		deps.readCache.mockRejectedValue(new Error('база закрыта'));
-
-		await expect(resolveRates(deps)).resolves.toEqual({ rates: null, source: 'none' });
+		expect(await resolveRates()).toEqual({ rates: null, source: 'none' });
 	});
 });

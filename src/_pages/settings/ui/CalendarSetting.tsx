@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import IconCircleCheck from '@tabler/icons-react-native/IconCircleCheck';
 
-import { countCalendarEvents, useCalendarSyncStore } from '@/features/calendar-sync';
+import { countLinkedPayments, useCalendarSyncStore } from '@/features/calendar-sync';
 import { usePaymentStore } from '@/entities/payment';
 import { isCalendarAvailable } from '@/shared/api/calendar.api';
 import { type TFunction, useTranslation } from '@/shared/i18n';
@@ -22,7 +22,6 @@ function getCaption(t: TFunction, available: boolean, calendarTitle: string | nu
 	return t('calendar.defaultHint');
 }
 
-/** Остров «Google Календарь»: счётчик событий, выбор календаря, «Добавить все» и «Убрать события». */
 export function CalendarSetting() {
 	const theme = useTheme();
 	const styles = useStyles();
@@ -30,10 +29,11 @@ export function CalendarSetting() {
 	const payments = usePaymentStore((s) => s.payments);
 	const events = useCalendarSyncStore((s) => s.events);
 	const calendarTitle = useCalendarSyncStore((s) => s.calendarTitle);
-	const { operation, list, addAll, removeAll, toggleList, selectCalendar } = useCalendarSync();
+	const { operation, list, addAll, removeAll, openList, closeList, selectCalendar } = useCalendarSync();
 	const available = isCalendarAvailable();
 	const busy = operation !== null;
-	const { linked, total } = countCalendarEvents(payments, events);
+	const total = payments.length;
+	const linked = countLinkedPayments(payments, events);
 
 	return (
 		<Island accessibilityLabel={t('calendar.a11y')}>
@@ -54,7 +54,7 @@ export function CalendarSetting() {
 						variant='secondary'
 						loading={operation === 'calendars'}
 						disabled={busy}
-						onPress={toggleList}
+						onPress={list ? closeList : openList}
 					/>
 					{list && (
 						<CalendarList
@@ -70,7 +70,7 @@ export function CalendarSetting() {
 								variant='secondary'
 								loading={operation === 'add'}
 								disabled={busy}
-								onPress={() => void addAll()}
+								onPress={addAll}
 							/>
 						</View>
 						<View style={styles.action}>
@@ -79,7 +79,7 @@ export function CalendarSetting() {
 								variant='secondary'
 								loading={operation === 'remove'}
 								disabled={busy}
-								onPress={() => void removeAll()}
+								onPress={removeAll}
 							/>
 						</View>
 					</View>

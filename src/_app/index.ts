@@ -1,3 +1,3 @@
 export { AppProviders } from './bootstrap/AppProviders';
+export { MainTabs } from './navigation/MainTabs';
 export { RootStack } from './navigation/RootStack';
-export { TabBar } from './navigation/TabBar';

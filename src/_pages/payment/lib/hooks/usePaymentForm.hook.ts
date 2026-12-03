@@ -13,7 +13,7 @@ function getDefaultValues(payment: Payment | undefined): PaymentFormInput {
 			name: '',
 			amount: '',
 			currency: 'RUB',
-			due: parseDay(toDayString(new Date())),
+			due: new Date(),
 			repeat: 'month',
 			remindDays: 3,
 			note: '',
@@ -31,7 +31,7 @@ function getDefaultValues(payment: Payment | undefined): PaymentFormInput {
 	};
 }
 
-/** Готовит форму платежа: начальные значения, проверка и сохранение нового или существующего платежа. */
+/** Готовит форму нового или существующего платежа: начальные значения, проверку и сохранение. */
 export function usePaymentForm(payment: Payment | undefined) {
 	const saved = useRef(false);
 
@@ -43,7 +43,7 @@ export function usePaymentForm(payment: Payment | undefined) {
 	});
 
 	function saveValues(values: PaymentFormValues) {
-		// Стор синхронный, поэтому isSubmitting не успевает защитить от второго нажатия
+		// Пока экран закрывается, кнопку можно нажать ещё раз.
 		if (saved.current) return;
 
 		saved.current = true;

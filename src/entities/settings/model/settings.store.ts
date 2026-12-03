@@ -1,17 +1,15 @@
-import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
-import { type AppLanguage, isAppLanguage } from '@/shared/i18n';
-import { safeStorage } from '@/shared/lib/safe-storage';
+import type { AppLanguage } from '@/shared/i18n';
+import { createSafeStorage } from '@/shared/lib/persist.utils';
 
-import { type ThemeMode, themeModes } from './settings.types';
+import type { ThemeMode } from './settings.types';
 
 interface ISettingsState {
 	themeMode: ThemeMode;
-	/** Язык, выбранный пользователем; `null`, пока не выбран и действует язык телефона. */
+	/** Язык, выбранный пользователем; `null`, пока действует язык телефона. */
 	language: AppLanguage | null;
-	/** Включены ли уведомления о сроках платежей на этом телефоне. */
 	notificationsEnabled: boolean;
 }
 
@@ -21,52 +19,28 @@ interface ISettingsActions {
 	setNotificationsEnabled: (enabled: boolean) => void;
 }
 
-export const initialSettingsState: ISettingsState = {
-	themeMode: 'auto',
-	language: null,
-	notificationsEnabled: false,
-};
-
-function isThemeMode(value: unknown): value is ThemeMode {
-	return themeModes.some((mode) => mode === value);
-}
-
 export const useSettingsStore = create<ISettingsState & ISettingsActions>()(
 	persist(
 		(set) => ({
-			...initialSettingsState,
+			themeMode: 'auto',
+			language: null,
+			notificationsEnabled: false,
 
-			setThemeMode: (mode) => set({ themeMode: mode }),
+			setThemeMode: (themeMode) => set({ themeMode }),
+
 			setLanguage: (language) => set({ language }),
-			setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
+
+			setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
 		}),
 		{
 			name: 'settings',
 			version: 1,
-			storage: createJSONStorage(() => safeStorage),
-			partialize: (state) => ({
-				themeMode: state.themeMode,
-				language: state.language,
-				notificationsEnabled: state.notificationsEnabled,
+			storage: createSafeStorage<ISettingsState>(),
+			partialize: ({ themeMode, language, notificationsEnabled }) => ({
+				themeMode,
+				language,
+				notificationsEnabled,
 			}),
-			merge: (persisted, current) => {
-				const saved = persisted as Partial<ISettingsState> | undefined;
-
-				return {
-					...current,
-					themeMode: isThemeMode(saved?.themeMode) ? saved.themeMode : current.themeMode,
-					language: isAppLanguage(saved?.language) ? saved.language : null,
-					notificationsEnabled: saved?.notificationsEnabled === true,
-				};
-			},
 		}
 	)
 );
-
-/** Сообщает, прочитаны ли сохранённые настройки. */
-export function useSettingsHydrated() {
-	return useSyncExternalStore(
-		(onChange) => useSettingsStore.persist.onFinishHydration(onChange),
-		() => useSettingsStore.persist.hasHydrated()
-	);
-}

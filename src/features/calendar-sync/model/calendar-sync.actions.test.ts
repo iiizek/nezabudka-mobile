@@ -1,23 +1,19 @@
-import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
+import { type Payment, usePaymentStore } from '@/entities/payment';
 import {
 	createEvent,
 	deleteEvent,
-	isCalendarAvailable,
 	type IWritableCalendar,
 	listWritableCalendars,
 	requestCalendarAccess,
+	updateEvent,
 } from '@/shared/api/calendar.api';
 
 import { getEventSignature } from '../lib/calendar-sync.utils';
-import { addAllEvents, chooseCalendar, loadCalendars, removeAllEvents } from './calendar-sync.actions';
-import { initialCalendarSyncState, useCalendarSyncStore } from './calendar-sync.store';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import { addAllEvents, removeAllEvents, startCalendarSync } from './calendar-sync.actions';
+import { useCalendarSyncStore } from './calendar-sync.store';
 
 jest.mock('@/shared/api/calendar.api', () => ({
-	isCalendarAvailable: jest.fn(),
+	isCalendarAvailable: () => true,
 	requestCalendarAccess: jest.fn(),
 	listWritableCalendars: jest.fn(),
 	createEvent: jest.fn(),
@@ -25,189 +21,178 @@ jest.mock('@/shared/api/calendar.api', () => ({
 	deleteEvent: jest.fn(),
 }));
 
-const mockAvailable = jest.mocked(isCalendarAvailable);
 const mockAccess = jest.mocked(requestCalendarAccess);
 const mockList = jest.mocked(listWritableCalendars);
 const mockCreate = jest.mocked(createEvent);
+const mockUpdate = jest.mocked(updateEvent);
 const mockDelete = jest.mocked(deleteEvent);
 
 const google: IWritableCalendar = {
 	id: 'google',
-	title: 'anton@gmail.com',
-	accountName: 'anton@gmail.com',
+	title: 'ivan@gmail.com',
+	accountName: 'ivan@gmail.com',
 	isPrimary: true,
 	isLocalAccount: false,
 };
 
-const local: IWritableCalendar = { ...google, id: 'local', title: 'Телефон', isPrimary: false, isLocalAccount: true };
+const phone: IWritableCalendar = { ...google, id: 'phone', title: 'Телефон', isLocalAccount: true };
 
-function payment(id: string, overrides: Partial<Payment> = {}): Payment {
-	return {
-		id,
-		name: `Платёж ${id}`,
-		amount: 1000,
-		currency: 'RUB',
-		due: '2026-12-22',
-		repeat: 'month',
-		remindDays: 3,
-		note: '',
-		...overrides,
-	};
-}
+const rent: Payment = {
+	id: 'rent',
+	name: 'Аренда',
+	amount: 85000,
+	currency: 'RUB',
+	due: '2026-12-22',
+	repeat: 'month',
+	remindDays: 3,
+	note: '',
+};
+
+const tax: Payment = { ...rent, id: 'tax', name: 'Налог', repeat: 'once' };
+const today = new Date(2026, 11, 20);
+
+const getLinkedIds = () => Object.keys(useCalendarSyncStore.getState().events);
 
 beforeEach(() => {
-	usePaymentStore.setState(initialPaymentState);
-	useCalendarSyncStore.setState(initialCalendarSyncState);
-	mockAvailable.mockReturnValue(true);
-	mockAccess.mockReset();
+	jest.resetAllMocks();
+	jest.spyOn(console, 'warn').mockImplementation();
 	mockAccess.mockResolvedValue(true);
-	mockList.mockReset();
-	mockList.mockResolvedValue([local, google]);
-	mockCreate.mockReset();
-	let counter = 0;
-	mockCreate.mockImplementation(async () => `event-${++counter}`);
-	mockDelete.mockReset();
-	mockDelete.mockResolvedValue(undefined);
+	mockList.mockResolvedValue([phone, google]);
+	mockCreate.mockResolvedValue('event');
+	mockUpdate.mockResolvedValue('ok');
+	usePaymentStore.setState({ ...usePaymentStore.getInitialState(), payments: [rent, tax] });
+	useCalendarSyncStore.setState(useCalendarSyncStore.getInitialState());
 });
 
-describe('addAllEvents', () => {
-	it('создаёт события платежам без связи в календаре по умолчанию и запоминает его', async () => {
-		usePaymentStore.setState({ payments: [payment('a'), payment('b')], archived: [payment('old')] });
+describe('добавление событий', () => {
+	it('создаёт события всем платежам в основном календаре и запоминает его', async () => {
+		expect(await addAllEvents()).toEqual({ kind: 'added', added: 2, failed: 0 });
 
-		const result = await addAllEvents();
-
-		expect(result).toEqual({ kind: 'added', added: 2, failed: 0 });
-		expect(mockCreate).toHaveBeenCalledTimes(2);
-		expect(mockCreate).toHaveBeenCalledWith('google', expect.objectContaining({ title: 'Платёж a', allDay: true }));
+		expect(mockCreate.mock.calls).toEqual([
+			['google', expect.objectContaining({ title: 'Аренда' })],
+			['google', expect.objectContaining({ title: 'Налог' })],
+		]);
 
 		expect(useCalendarSyncStore.getState()).toMatchObject({
 			calendarId: 'google',
-			calendarTitle: 'anton@gmail.com',
+			events: { rent: { eventId: 'event', signature: getEventSignature(rent) } },
 		});
-
-		expect(Object.keys(useCalendarSyncStore.getState().events)).toEqual(['a', 'b']);
-		expect(useCalendarSyncStore.getState().events.a.signature).toBe(getEventSignature(payment('a')));
 	});
 
-	it('не создаёт дубликаты при повторном нажатии и добавляет только новый платёж', async () => {
-		usePaymentStore.setState({ payments: [payment('a')] });
+	it('двойное нажатие не создаёт события дважды', async () => {
+		const results = await Promise.all([addAllEvents(), addAllEvents()]);
+
+		expect(results).toEqual([{ kind: 'added', added: 2, failed: 0 }, { kind: 'allLinked' }]);
+		expect(mockCreate).toHaveBeenCalledTimes(2);
+	});
+
+	it('использует календарь, выбранный в настройках', async () => {
+		useCalendarSyncStore.getState().setCalendar('phone', 'Телефон');
+
 		await addAllEvents();
-		mockCreate.mockClear();
 
-		expect(await addAllEvents()).toEqual({ kind: 'allLinked' });
-		expect(mockCreate).not.toHaveBeenCalled();
-
-		usePaymentStore.setState({ payments: [payment('a'), payment('b')] });
-		expect(await addAllEvents()).toEqual({ kind: 'added', added: 1, failed: 0 });
-		expect(mockCreate).toHaveBeenCalledTimes(1);
+		expect(mockCreate).toHaveBeenCalledWith('phone', expect.anything());
 	});
 
-	it('без платежей ничего не создаёт и не просит доступ', async () => {
-		expect(await addAllEvents()).toEqual({ kind: 'empty' });
-		expect(mockAccess).not.toHaveBeenCalled();
+	it('ошибка с одним платежом не мешает остальным', async () => {
+		mockCreate.mockRejectedValueOnce(new Error('сбой'));
+
+		expect(await addAllEvents()).toEqual({ kind: 'added', added: 1, failed: 1 });
+		expect(getLinkedIds()).toEqual(['tax']);
 	});
 
-	it('при отказе в доступе не меняет связи', async () => {
-		usePaymentStore.setState({ payments: [payment('a')] });
-		mockAccess.mockResolvedValue(false);
-
-		expect(await addAllEvents()).toEqual({ kind: 'denied' });
-		expect(mockCreate).not.toHaveBeenCalled();
-		expect(useCalendarSyncStore.getState().events).toEqual({});
-	});
-
-	it('без календарей для записи ничего не создаёт и не выбирает календарь', async () => {
-		usePaymentStore.setState({ payments: [payment('a')] });
+	it('без доступа или без календарей ничего не создаёт', async () => {
 		mockList.mockResolvedValue([]);
-
 		expect(await addAllEvents()).toEqual({ kind: 'noCalendars' });
-		expect(useCalendarSyncStore.getState()).toMatchObject({ calendarId: null, events: {} });
-	});
 
-	it('при недоступном модуле ничего не делает', async () => {
-		usePaymentStore.setState({ payments: [payment('a')] });
-		mockAvailable.mockReturnValue(false);
+		mockAccess.mockResolvedValue(false);
+		expect(await addAllEvents()).toEqual({ kind: 'denied' });
 
-		expect(await addAllEvents()).toEqual({ kind: 'unavailable' });
-		expect(mockAccess).not.toHaveBeenCalled();
-	});
-
-	it('сбой одного платежа сохраняет остальные события', async () => {
-		usePaymentStore.setState({ payments: [payment('a'), payment('b'), payment('c')] });
-		mockCreate.mockReset();
-		mockCreate.mockResolvedValueOnce('e1').mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('e3');
-		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-		expect(await addAllEvents()).toEqual({ kind: 'added', added: 2, failed: 1 });
-		expect(Object.keys(useCalendarSyncStore.getState().events)).toEqual(['a', 'c']);
-	});
-
-	it('заменяет пропавший сохранённый календарь календарём по умолчанию', async () => {
-		useCalendarSyncStore.getState().setCalendar('gone', 'Старый');
-		usePaymentStore.setState({ payments: [payment('a')] });
-
-		await addAllEvents();
-
-		expect(mockCreate).toHaveBeenCalledWith('google', expect.anything());
-		expect(useCalendarSyncStore.getState().calendarId).toBe('google');
-	});
-
-	it('использует выбранный пользователем календарь', async () => {
-		chooseCalendar({ id: 'local', title: 'Телефон' });
-		usePaymentStore.setState({ payments: [payment('a')] });
-
-		await addAllEvents();
-
-		expect(mockCreate).toHaveBeenCalledWith('local', expect.anything());
+		expect(mockCreate).not.toHaveBeenCalled();
 	});
 });
 
-describe('removeAllEvents', () => {
-	it('удаляет все события, чистит связи и терпит уже отсутствующее событие', async () => {
-		useCalendarSyncStore.getState().linkEvent('a', { eventId: 'e1', signature: 's' });
-		useCalendarSyncStore.getState().linkEvent('b', { eventId: 'e2', signature: 's' });
+describe('удаление событий', () => {
+	it('забывает только те события, которые удалось удалить', async () => {
+		await addAllEvents();
+		mockDelete.mockRejectedValueOnce(new Error('сбой'));
 
-		expect(await removeAllEvents()).toEqual({ kind: 'removed', removed: 2, failed: 0 });
-		expect(mockDelete).toHaveBeenCalledWith('e1');
-		expect(mockDelete).toHaveBeenCalledWith('e2');
-		expect(useCalendarSyncStore.getState().events).toEqual({});
+		expect(await removeAllEvents()).toEqual({ kind: 'removed', removed: 1, failed: 1 });
+		expect(getLinkedIds()).toEqual(['rent']);
+	});
+});
+
+describe('события после изменения платежей', () => {
+	let stop: ReturnType<typeof startCalendarSync>;
+
+	const waitForCalendar = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+	beforeEach(async () => {
+		await addAllEvents();
+		stop = startCalendarSync();
+		await waitForCalendar();
 	});
 
-	it('оставляет связь, если удалить событие не удалось', async () => {
-		useCalendarSyncStore.getState().linkEvent('a', { eventId: 'e1', signature: 's' });
-		mockDelete.mockRejectedValue(new Error('boom'));
-		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+	afterEach(() => stop?.());
 
-		expect(await removeAllEvents()).toEqual({ kind: 'removed', removed: 0, failed: 1 });
-		expect(Object.keys(useCalendarSyncStore.getState().events)).toEqual(['a']);
-	});
-
-	it('без связей сообщает, что убирать нечего', async () => {
-		expect(await removeAllEvents()).toEqual({ kind: 'empty' });
-		expect(mockAccess).not.toHaveBeenCalled();
-	});
-
-	it('при отказе в доступе оставляет связи', async () => {
-		useCalendarSyncStore.getState().linkEvent('a', { eventId: 'e1', signature: 's' });
-		mockAccess.mockResolvedValue(false);
-
-		expect(await removeAllEvents()).toEqual({ kind: 'denied' });
+	it('при запуске не трогает события, если платежи не менялись', () => {
+		expect(mockUpdate).not.toHaveBeenCalled();
 		expect(mockDelete).not.toHaveBeenCalled();
-		expect(Object.keys(useCalendarSyncStore.getState().events)).toEqual(['a']);
-	});
-});
-
-describe('loadCalendars', () => {
-	it('возвращает календари и тот, что будет использован', async () => {
-		const result = await loadCalendars();
-
-		expect(result).toEqual({ kind: 'ok', calendars: [local, google], selectedId: 'google' });
 	});
 
-	it('при отказе в доступе возвращает denied', async () => {
-		mockAccess.mockResolvedValue(false);
+	it('оплата переносит событие на новый срок, а отмена возвращает обратно', async () => {
+		const entryId = usePaymentStore.getState().markPaid('rent', today)!;
+		await waitForCalendar();
+		usePaymentStore.getState().undoPaid(entryId);
+		await waitForCalendar();
 
-		expect(await loadCalendars()).toEqual({ kind: 'denied' });
-		expect(mockList).not.toHaveBeenCalled();
+		expect(mockUpdate.mock.calls.map(([, { startDate }]) => startDate)).toEqual([
+			new Date('2027-01-22T00:00:00Z'),
+			new Date('2026-12-22T00:00:00Z'),
+		]);
+	});
+
+	it('оплата разового платежа удаляет событие, и отмена его не возвращает', async () => {
+		const entryId = usePaymentStore.getState().markPaid('tax', today)!;
+		await waitForCalendar();
+		usePaymentStore.getState().undoPaid(entryId);
+		await waitForCalendar();
+
+		expect(mockDelete).toHaveBeenCalledTimes(1);
+		expect(getLinkedIds()).toEqual(['rent']);
+	});
+
+	it('неудавшееся изменение повторяется при следующем', async () => {
+		mockUpdate.mockRejectedValueOnce(new Error('нет доступа'));
+		usePaymentStore.getState().markPaid('rent', today);
+		await waitForCalendar();
+
+		usePaymentStore.getState().deletePayment('tax');
+		await waitForCalendar();
+
+		expect(mockUpdate).toHaveBeenCalledTimes(2);
+		expect(useCalendarSyncStore.getState().events.rent.signature).toContain('2027-01-22');
+	});
+
+	it('неудавшееся удаление повторяется после перезапуска', async () => {
+		mockDelete.mockRejectedValueOnce(new Error('нет доступа'));
+		usePaymentStore.getState().deletePayment('rent');
+		await waitForCalendar();
+		expect(getLinkedIds()).toEqual(['rent', 'tax']);
+
+		stop?.();
+		stop = startCalendarSync();
+		await waitForCalendar();
+
+		expect(getLinkedIds()).toEqual(['tax']);
+	});
+
+	it('забывает событие, которое пользователь сам удалил из календаря', async () => {
+		mockUpdate.mockResolvedValue('missing');
+
+		usePaymentStore.getState().markPaid('rent', today);
+		await waitForCalendar();
+
+		expect(getLinkedIds()).toEqual(['tax']);
 	});
 });

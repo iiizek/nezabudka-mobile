@@ -4,33 +4,31 @@ import {
 	historyToRow,
 	type IHistoryRow,
 	type IPaymentRow,
-	type IPaymentSnapshot,
 	paymentToRow,
 	rowsToSnapshot,
 } from '../lib/payment.rows.utils';
-
-export type PaymentDatabase = Pick<SQLiteDatabase, 'getAllAsync' | 'runAsync' | 'withTransactionAsync'>;
+import type { IPaymentSnapshot } from '../model/payment.types';
 
 /** Читает платежи, архив и историю из базы. */
-export async function loadPaymentSnapshot(db: PaymentDatabase): Promise<IPaymentSnapshot> {
+export async function loadPaymentSnapshot(db: SQLiteDatabase): Promise<IPaymentSnapshot> {
 	const paymentRows = await db.getAllAsync<IPaymentRow>('SELECT * FROM payments');
 	const historyRows = await db.getAllAsync<IHistoryRow>('SELECT * FROM payment_history');
 
 	return rowsToSnapshot(paymentRows, historyRows);
 }
 
-/** Заменяет содержимое таблиц снимком целиком в одной транзакции. */
-export async function savePaymentSnapshot(db: PaymentDatabase, snapshot: IPaymentSnapshot) {
+/** Заменяет содержимое таблиц целиком: либо записывается всё, либо остаются прежние данные. */
+export async function savePaymentSnapshot(db: SQLiteDatabase, { payments, archived, history }: IPaymentSnapshot) {
+	const paymentRows = [
+		...payments.map((payment) => paymentToRow(payment, false)),
+		...archived.map((payment) => paymentToRow(payment, true)),
+	];
+
 	await db.withTransactionAsync(async () => {
 		await db.runAsync('DELETE FROM payment_history');
 		await db.runAsync('DELETE FROM payments');
 
-		const rows = [
-			...snapshot.payments.map((payment) => paymentToRow(payment, false)),
-			...snapshot.archived.map((payment) => paymentToRow(payment, true)),
-		];
-
-		for (const row of rows) {
+		for (const row of paymentRows) {
 			await db.runAsync(
 				'INSERT INTO payments (id, name, amount, currency, due, repeat, remind_days, note, archived) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
 				[
@@ -47,10 +45,10 @@ export async function savePaymentSnapshot(db: PaymentDatabase, snapshot: IPaymen
 			);
 		}
 
-		for (const entry of snapshot.history.map(historyToRow)) {
+		for (const row of history.map(historyToRow)) {
 			await db.runAsync(
 				'INSERT INTO payment_history (id, payment_id, paid_on, amount, currency, previous_due) VALUES (?, ?, ?, ?, ?, ?)',
-				[entry.id, entry.payment_id, entry.paid_on, entry.amount, entry.currency, entry.previous_due]
+				[row.id, row.payment_id, row.paid_on, row.amount, row.currency, row.previous_due]
 			);
 		}
 	});

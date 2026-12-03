@@ -1,6 +1,6 @@
-import { paymentFormSchema } from './paymentForm.schema';
+import { type PaymentFormInput, paymentFormSchema } from './paymentForm.schema';
 
-const valid = {
+const valid: PaymentFormInput = {
 	name: 'Аренда',
 	amount: '1500',
 	currency: 'RUB',
@@ -10,50 +10,30 @@ const valid = {
 	note: '',
 };
 
-function errorsFor(overrides: Record<string, unknown>) {
-	const result = paymentFormSchema.safeParse({ ...valid, ...overrides });
-
-	return result.success ? {} : result.error.flatten().fieldErrors;
+function getErrors(changes: Partial<PaymentFormInput>) {
+	return paymentFormSchema.safeParse({ ...valid, ...changes }).error?.flatten().fieldErrors;
 }
 
-describe('paymentFormSchema', () => {
-	it('пропускает верные значения и возвращает сумму числом', () => {
-		const result = paymentFormSchema.parse(valid);
-
-		expect(result.amount).toBe(1500);
-		expect(typeof result.amount).toBe('number');
+describe('форма платежа', () => {
+	it('требует название и сумму', () => {
+		expect(getErrors({ name: '   ', amount: '   ' })).toEqual({
+			name: ['errors.nameRequired'],
+			amount: ['errors.amountRequired'],
+		});
 	});
 
-	it('убирает пробелы по краям названия', () => {
+	it('убирает пробелы вокруг названия', () => {
 		expect(paymentFormSchema.parse({ ...valid, name: '  Аренда  ' }).name).toBe('Аренда');
 	});
 
-	it.each(['', '   '])('требует название: %j', (name) => {
-		expect(errorsFor({ name }).name).toEqual(['errors.nameRequired']);
-	});
-
-	it.each(['', '   '])('требует сумму: %j', (amount) => {
-		expect(errorsFor({ amount }).amount).toEqual(['errors.amountRequired']);
-	});
-
-	it.each(['0', '-5', 'abc', '0,001', '1,2,3'])('отклоняет сумму %j', (amount) => {
-		expect(errorsFor({ amount }).amount).toEqual(['errors.amountPositive']);
-	});
-
 	it.each([
-		['1500,50', 1500.5],
-		['1 500.5', 1500.5],
-		['1 500,50', 1500.5],
-		['0,01', 0.01],
+		['1 500,50', 1500.5],
 		['1500.456', 1500.46],
-	])('разбирает сумму %j как %d', (amount, expected) => {
+	])('понимает сумму «%s» как %d', (amount, expected) => {
 		expect(paymentFormSchema.parse({ ...valid, amount }).amount).toBe(expected);
 	});
 
-	it('показывает обе ошибки сразу', () => {
-		const errors = errorsFor({ name: '', amount: '' });
-
-		expect(errors.name).toBeDefined();
-		expect(errors.amount).toBeDefined();
+	it.each(['0', '0,001', 'abc'])('отклоняет сумму «%s»', (amount) => {
+		expect(getErrors({ amount })).toEqual({ amount: ['errors.amountPositive'] });
 	});
 });

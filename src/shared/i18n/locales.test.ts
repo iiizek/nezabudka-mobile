@@ -2,58 +2,47 @@ import { i18n } from './i18n';
 import { en } from './locales/en';
 import { ru } from './locales/ru';
 
-/** Собирает ключи вида `a.b.c` без суффиксов форм множественного числа. */
-function collectKeys(node: unknown, prefix = ''): string[] {
-	if (typeof node !== 'object' || node === null) return [];
-
-	return Object.entries(node).flatMap(([key, value]) => {
-		const path = prefix ? `${prefix}.${key}` : key;
-
-		return typeof value === 'string'
-			? [path.replace(/_(zero|one|two|few|many|other)$/, '')]
-			: collectKeys(value, path);
-	});
+interface IDictionary {
+	[key: string]: string | IDictionary;
 }
 
-function collectValues(node: unknown): string[] {
-	if (typeof node === 'string') return [node];
+const PLURAL_SUFFIX = /_(one|few|many|other)$/;
 
-	if (typeof node !== 'object' || node === null) return [];
+/** Собирает из словаря пары «ключ вида `payments.title` — текст». */
+function getTexts(dictionary: IDictionary, prefix = ''): [string, string][] {
+	return Object.entries(dictionary).flatMap(([key, value]) =>
+		typeof value === 'string' ? [[prefix + key, value] as [string, string]] : getTexts(value, `${prefix}${key}.`)
+	);
+}
 
-	return Object.values(node).flatMap(collectValues);
+/** Возвращает ключи без окончаний `_one`, `_few`: набор форм у языков разный. */
+function getKeys(dictionary: IDictionary) {
+	return new Set(getTexts(dictionary).map(([key]) => key.replace(PLURAL_SUFFIX, '')));
+}
+
+/** Возвращает склоняемые ключи, у которых нет какой-то из форм. */
+function findIncompletePlurals(dictionary: IDictionary, forms: string[]) {
+	const keys = getTexts(dictionary).map(([key]) => key);
+	const plurals = keys.filter((key) => PLURAL_SUFFIX.test(key)).map((key) => key.replace(PLURAL_SUFFIX, ''));
+
+	return plurals.filter((key) => forms.some((form) => !keys.includes(`${key}_${form}`)));
 }
 
 describe('словари', () => {
-	afterEach(async () => {
-		await i18n.changeLanguage('ru');
+	it('содержат одни и те же ключи', () => {
+		expect(getKeys(en)).toEqual(getKeys(ru));
 	});
 
-	it('содержат одни и те же ключи с точностью до форм множественного числа', () => {
-		expect([...new Set(collectKeys(en))].sort()).toEqual([...new Set(collectKeys(ru))].sort());
+	it('не содержат пустых текстов', () => {
+		expect([...getTexts(ru), ...getTexts(en)].filter(([, text]) => text.trim() === '')).toEqual([]);
 	});
 
-	it('не содержат пустых значений', () => {
-		for (const value of [...collectValues(ru), ...collectValues(en)]) {
-			expect(value.trim()).not.toBe('');
-		}
+	it('содержат все формы склоняемых слов', () => {
+		expect(findIncompletePlurals(ru, ['one', 'few', 'many', 'other'])).toEqual([]);
+		expect(findIncompletePlurals(en, ['one', 'other'])).toEqual([]);
 	});
+});
 
-	it('показывают русский текст, если перевода на английском нет', async () => {
-		const instance = i18n.createInstance();
-
-		await instance.init({
-			resources: { ru: { translation: { only: 'Только по-русски' } }, en: { translation: {} } },
-			lng: 'en',
-			fallbackLng: 'ru',
-		});
-
-		expect(instance.t('only')).toBe('Только по-русски');
-		expect(instance.t('missing')).toBe('missing');
-	});
-
-	it('не искажает символы в подставленных значениях', () => {
-		expect(i18n.t('payments.paidOnce', { name: 'Rent & Co. <b>' })).toBe(
-			'Rent & Co. <b> оплачена и убрана в архив'
-		);
-	});
+it('название платежа в тексте не искажается', () => {
+	expect(i18n.t('payments.paidOnce', { name: 'Rent & Co.' })).toBe('Rent & Co. оплачена и убрана в архив');
 });

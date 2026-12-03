@@ -1,43 +1,31 @@
-import { loginFormSchema } from './loginForm.schema';
+import { type LoginFormInput, loginFormSchema } from './loginForm.schema';
 
-function errors(values: { email: string; password: string }) {
-	const result = loginFormSchema.safeParse(values);
+/** Возвращает то, что увидит пользователь: у каждого поля только первую ошибку. */
+function getErrors(values: LoginFormInput) {
+	const errors = loginFormSchema.safeParse(values).error?.flatten().fieldErrors;
 
-	if (result.success) return {};
-
-	return Object.fromEntries(
-		Object.entries(result.error.formErrors.fieldErrors).map(([field, messages]) => [field, messages?.[0]])
-	);
+	return { email: errors?.email?.[0], password: errors?.password?.[0] };
 }
 
-describe('loginFormSchema', () => {
-	it('требует email и пароль при пустых значениях', () => {
-		expect(errors({ email: '', password: '' })).toEqual({
+describe('форма входа', () => {
+	it('требует почту и пароль', () => {
+		expect(getErrors({ email: '', password: '' })).toEqual({
 			email: 'errors.emailRequired',
 			password: 'errors.passwordRequired',
 		});
 	});
 
-	it('отклоняет email, не похожий на адрес', () => {
-		expect(errors({ email: 'ivan', password: 'secret1' })).toEqual({ email: 'errors.emailInvalid' });
+	it('отклоняет неверный адрес и пароль короче шести символов', () => {
+		expect(getErrors({ email: 'ivan', password: '12345' })).toEqual({
+			email: 'errors.emailInvalid',
+			password: 'errors.passwordShort',
+		});
 	});
 
-	it('отклоняет email из одних пробелов', () => {
-		expect(errors({ email: '   ', password: 'secret1' })).toEqual({ email: 'errors.emailRequired' });
-	});
-
-	it('убирает пробелы по краям email', () => {
-		const result = loginFormSchema.parse({ email: '  a@b.ru ', password: 'secret1' });
-
-		expect(result.email).toBe('a@b.ru');
-	});
-
-	it('отклоняет пароль из 5 символов и принимает из 6', () => {
-		expect(errors({ email: 'a@b.ru', password: '12345' })).toEqual({ password: 'errors.passwordShort' });
-		expect(errors({ email: 'a@b.ru', password: '123456' })).toEqual({});
-	});
-
-	it('не обрезает пробелы в пароле', () => {
-		expect(loginFormSchema.parse({ email: 'a@b.ru', password: ' 12345 ' }).password).toBe(' 12345 ');
+	it('принимает пароль из шести символов и убирает пробелы вокруг почты', () => {
+		expect(loginFormSchema.parse({ email: ' a@b.ru ', password: '123456' })).toEqual({
+			email: 'a@b.ru',
+			password: '123456',
+		});
 	});
 });

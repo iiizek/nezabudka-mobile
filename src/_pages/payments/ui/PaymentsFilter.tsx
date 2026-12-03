@@ -17,7 +17,6 @@ const LABEL_KEYS: Record<PaymentFilter, string> = {
 
 const ORDER: PaymentFilter[] = ['all', 'soon', 'overdue'];
 
-/** Фильтр «Все / Скоро / Просрочено» с числом платежей в подписи каждого варианта. */
 export function PaymentsFilter({ value, onChange, counts }: IPaymentsFilterProps) {
 	const { t } = useTranslation();
 

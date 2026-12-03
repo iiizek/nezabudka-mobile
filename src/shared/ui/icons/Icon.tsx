@@ -8,12 +8,11 @@ export type IconComponent = ComponentType<{ size?: number; color?: ColorValue; s
 
 interface IIconProps {
 	icon: IconComponent;
-	/** Цвет линии; по умолчанию основной цвет текста схемы. */
 	color?: ColorValue;
 	size?: number;
 }
 
-/** Рисует иконку Tabler с размером, цветом и толщиной линии из темы. Подпись для диктора задаёт кнопка вокруг иконки. */
+/** Рисует иконку Tabler с размером, цветом и толщиной линии из темы. */
 export function Icon({ icon: TablerIcon, color, size }: IIconProps) {
 	const theme = useTheme();
 

@@ -4,29 +4,24 @@ import IconAlertCircle from '@tabler/icons-react-native/IconAlertCircle';
 
 import { AppText } from '../app-text';
 import { Icon } from '../icons';
+import { LabeledField } from '../labeled-field';
 import { createStyles, useTheme } from '../theme';
 
 interface ITextFieldProps extends Omit<TextInputProps, 'style'> {
 	label: string;
-	/** Ссылка на ввод; нужна форме, чтобы переводить фокус на поле. */
 	ref?: ComponentProps<typeof TextInput>['ref'];
-	/** Готовый текст ошибки; пока он задан, поле обведено цветом ошибки. */
 	error?: string;
-	/** Элемент справа от ввода в одной строке с ним, например переключатель валюты. */
+	/** Элемент справа от ввода, например переключатель валюты. */
 	accessory?: ReactNode;
 }
 
-/** Поле ввода с подписью: обводка меняется при фокусе, а при ошибке показывает строку ошибки. */
 export function TextField({ label, error, accessory, multiline, onFocus, onBlur, ...props }: ITextFieldProps) {
 	const theme = useTheme();
 	const styles = useStyles();
 	const [focused, setFocused] = useState(false);
 
 	return (
-		<View style={styles.root}>
-			<AppText variant='label' color='ink2'>
-				{label}
-			</AppText>
+		<LabeledField label={label}>
 			<View style={styles.row}>
 				<TextInput
 					accessibilityLabel={label}
@@ -52,20 +47,17 @@ export function TextField({ label, error, accessory, multiline, onFocus, onBlur,
 			</View>
 			{error && (
 				<View role='alert' style={styles.error}>
-					<Icon icon={IconAlertCircle} color={theme.colors.overdueInk} size={16} />
+					<Icon icon={IconAlertCircle} color={theme.colors.overdueInk} size={theme.size.iconSmall} />
 					<AppText variant='caption' color='overdueInk'>
 						{error}
 					</AppText>
 				</View>
 			)}
-		</View>
+		</LabeledField>
 	);
 }
 
 const useStyles = createStyles((t) => ({
-	root: {
-		gap: t.space.xs,
-	},
 	row: {
 		flexDirection: 'row',
 		alignItems: 'center',

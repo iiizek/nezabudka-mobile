@@ -8,7 +8,6 @@ import { Island } from '@/shared/ui/island';
 
 import { CloudAccount } from './CloudAccount';
 
-/** Остров «Облачная копия · Firebase»: ожидание, гость, вошедший пользователь или «Облако не настроено». */
 export function CloudSetting() {
 	const { t } = useTranslation();
 	const status = useCloudStore((s) => s.status);

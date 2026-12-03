@@ -1,60 +1,41 @@
-import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { i18n } from '@/shared/i18n';
+import { confirmAction } from '@/shared/lib/confirm-action';
+import { useOperation } from '@/shared/lib/useOperation.hook';
 
-import {
-	pickReceiptPhoto,
-	type ReceiptPhotoResult,
-	removeReceiptPhoto,
-	takeReceiptPhoto,
-} from './receipt-photos.actions';
+import { pickReceiptPhoto, removeReceiptPhoto, takeReceiptPhoto } from './receipt-photos.actions';
 
-function reportResult(result: ReceiptPhotoResult) {
-	if (result === 'denied') {
-		Alert.alert(i18n.t('receiptPhoto.deniedTitle'), i18n.t('receiptPhoto.deniedMessage'));
-	} else if (result === 'failed') {
-		Alert.alert(i18n.t('receiptPhoto.saveError'));
-	}
+function showSaveError(error: unknown) {
+	console.warn('Не удалось сохранить фото чека', error);
+	Alert.alert(i18n.t('receiptPhoto.saveError'));
 }
 
-/** Даёт действия с фото чека платежа: съёмка, галерея и удаление с подтверждением; `busy` блокирует кнопки. */
-export function useReceiptPhotoActions(paymentId: string, onRemoved?: () => void) {
-	const [busy, setBusy] = useState(false);
+/** Даёт съёмку чека, выбор из галереи и удаление с подтверждением; `busy` блокирует кнопки на время съёмки. */
+export function useReceiptPhotoActions(paymentId: string) {
+	const { operation, run } = useOperation<'take' | 'pick'>();
 
-	async function run(action: (id: string) => Promise<ReceiptPhotoResult>) {
-		setBusy(true);
+	const take = () =>
+		run('take', async () => {
+			if (await takeReceiptPhoto(paymentId)) return;
 
-		try {
-			reportResult(await action(paymentId));
-		} finally {
-			setBusy(false);
-		}
+			Alert.alert(i18n.t('receiptPhoto.deniedTitle'), i18n.t('receiptPhoto.deniedMessage'));
+		}).catch(showSaveError);
+
+	const pick = () => run('pick', () => pickReceiptPhoto(paymentId)).catch(showSaveError);
+
+	/** Возвращает, удалено ли фото. */
+	async function remove() {
+		const confirmed = await confirmAction({
+			title: i18n.t('receiptPhoto.removeTitle'),
+			message: i18n.t('receiptPhoto.removeMessage'),
+			action: i18n.t('common.delete'),
+		});
+
+		if (confirmed) removeReceiptPhoto(paymentId);
+
+		return confirmed;
 	}
 
-	function remove() {
-		Alert.alert(
-			i18n.t('receiptPhoto.removeTitle'),
-			i18n.t('receiptPhoto.removeMessage'),
-			[
-				{ text: i18n.t('common.cancel'), style: 'cancel' },
-				{
-					text: i18n.t('common.delete'),
-					style: 'destructive',
-					onPress: () => {
-						removeReceiptPhoto(paymentId);
-						onRemoved?.();
-					},
-				},
-			],
-			{ cancelable: true }
-		);
-	}
-
-	return {
-		busy,
-		take: () => run(takeReceiptPhoto),
-		pick: () => run(pickReceiptPhoto),
-		remove,
-	};
+	return { busy: operation !== null, take, pick, remove };
 }

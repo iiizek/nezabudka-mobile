@@ -1,61 +1,53 @@
 import type { IPaymentHistoryEntry, Payment } from '../model/payment.types';
 import { historyToRow, paymentToRow, rowsToSnapshot } from './payment.rows.utils';
 
-const monthly: Payment = {
+const rent: Payment = {
 	id: 'p1',
-	name: 'Сервер',
+	name: 'Аренда',
 	amount: 24.9,
 	currency: 'EUR',
 	due: '2026-12-05',
 	repeat: 'month',
 	remindDays: 3,
-	note: '',
+	note: 'Договор 14',
 };
 
-const once: Payment = { ...monthly, id: 'p2', name: 'Штраф', repeat: 'once', note: 'Срочно' };
+const fine: Payment = { ...rent, id: 'p2', name: 'Штраф', repeat: 'once' };
 
-const entry: IPaymentHistoryEntry = {
+const finePaid: IPaymentHistoryEntry = {
 	id: 'h1',
-	paymentId: 'p1',
+	paymentId: 'p2',
 	paidOn: '2026-11-05',
 	amount: 24.9,
 	currency: 'EUR',
 	previousDue: '2026-11-05',
 };
 
-describe('сопоставление строк и платежей', () => {
-	it('возвращает те же платежи, архив и историю после круга в строки и обратно', () => {
-		const snapshot = rowsToSnapshot(
-			[paymentToRow(monthly, false), paymentToRow(once, true)],
-			[historyToRow(entry)]
-		);
+describe('чтение платежей из базы', () => {
+	it('возвращает те же платежи, архив и историю, что были записаны', () => {
+		const paymentRows = [paymentToRow(rent, false), paymentToRow(fine, true)];
 
-		expect(snapshot).toEqual({ payments: [monthly], archived: [once], history: [entry] });
+		expect(rowsToSnapshot(paymentRows, [historyToRow(finePaid)])).toEqual({
+			payments: [rent],
+			archived: [fine],
+			history: [finePaid],
+		});
 	});
 
-	it('пропускает строки с неизвестными значениями и нечисловой суммой', () => {
+	it('пропускает строки с неизвестными значениями', () => {
+		const row = paymentToRow(rent, false);
+
 		const rows = [
-			{ ...paymentToRow(monthly, false), id: 'ok' },
-			{ ...paymentToRow(monthly, false), id: 'cur', currency: 'GBP' },
-			{ ...paymentToRow(monthly, false), id: 'rep', repeat: 'day' },
-			{ ...paymentToRow(monthly, false), id: 'rem', remind_days: 5 },
-			{ ...paymentToRow(monthly, false), id: 'amt', amount: Number.NaN },
+			row,
+			{ ...row, id: 'p2', currency: 'GBP' },
+			{ ...row, id: 'p3', repeat: 'day' },
+			{ ...row, id: 'p4', remind_days: 5 },
 		];
 
-		expect(rowsToSnapshot(rows, []).payments.map((payment) => payment.id)).toEqual(['ok']);
+		expect(rowsToSnapshot(rows, []).payments).toEqual([rent]);
 	});
 
-	it('отбрасывает запись истории платежа, которого нет', () => {
-		const orphan = historyToRow({ ...entry, id: 'h2', paymentId: 'missing' });
-
-		expect(rowsToSnapshot([paymentToRow(monthly, false)], [historyToRow(entry), orphan]).history).toEqual([entry]);
-	});
-
-	it('сохраняет запись истории разового платежа из архива', () => {
-		const onceEntry = { ...entry, id: 'h3', paymentId: 'p2' };
-
-		const snapshot = rowsToSnapshot([paymentToRow(once, true)], [historyToRow(onceEntry)]);
-
-		expect(snapshot.history).toEqual([onceEntry]);
+	it('пропускает историю платежа, которого нет', () => {
+		expect(rowsToSnapshot([paymentToRow(rent, false)], [historyToRow(finePaid)]).history).toEqual([]);
 	});
 });

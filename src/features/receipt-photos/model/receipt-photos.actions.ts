@@ -1,89 +1,46 @@
 import * as ImagePicker from 'expo-image-picker';
 
-import { deletePhotoFile, persistPhoto } from './receipt-photos.files';
+import { deleteFile, moveToDocuments } from '@/shared/api/files.api';
+
 import { useReceiptPhotosStore } from './receipt-photos.store';
 
-/** Итог действия: `saved` — фото сохранено, `cancelled` — ничего не изменилось, `denied` — нет доступа к камере. */
-export type ReceiptPhotoResult = 'saved' | 'cancelled' | 'denied' | 'failed';
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
 
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
-	mediaTypes: ['images'],
-	quality: 0.7,
-	allowsEditing: false,
-};
+function savePicked(paymentId: string, { assets }: ImagePicker.ImagePickerResult) {
+	// Пользователь закрыл камеру или галерею без снимка.
+	if (!assets) return;
 
-let busy = false;
+	const addedAt = Date.now();
+	const uri = moveToDocuments(assets[0].uri, 'receipts', `${paymentId}-${addedAt}.jpg`);
 
-async function saveFromPicker(
-	paymentId: string,
-	launch: () => Promise<ImagePicker.ImagePickerResult>
-): Promise<ReceiptPhotoResult> {
-	let pickedUri: string | undefined;
+	const { photos, setPhoto } = useReceiptPhotosStore.getState();
+	const previous = photos[paymentId];
+	setPhoto(paymentId, { uri, addedAt });
 
-	try {
-		const picked = await launch();
-
-		if (picked.canceled || !picked.assets[0]) return 'cancelled';
-
-		pickedUri = picked.assets[0].uri;
-		const stored = persistPhoto(pickedUri, paymentId);
-		const { photos, setPhoto } = useReceiptPhotosStore.getState();
-		const previous = photos[paymentId];
-		setPhoto(paymentId, { uri: stored, addedAt: Date.now() });
-
-		if (previous) deletePhotoFile(previous.uri);
-
-		return 'saved';
-	} catch (error) {
-		console.warn('Не удалось сохранить фото чека', error);
-
-		return 'failed';
-	} finally {
-		if (pickedUri) deletePhotoFile(pickedUri);
-	}
+	if (previous) deleteFile(previous.uri);
 }
 
-async function runExclusive(action: () => Promise<ReceiptPhotoResult>): Promise<ReceiptPhotoResult> {
-	if (busy) return 'cancelled';
+/** Снимает чек камерой и сохраняет за платежом; `false` значит, что доступа к камере нет. */
+export async function takeReceiptPhoto(paymentId: string): Promise<boolean> {
+	const { granted } = await ImagePicker.requestCameraPermissionsAsync();
 
-	busy = true;
+	if (granted) savePicked(paymentId, await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
 
-	try {
-		return await action();
-	} finally {
-		busy = false;
-	}
+	return granted;
 }
 
-/** Снимает чек камерой и сохраняет за платежом; доступ к камере просит в этот момент. */
-export function takeReceiptPhoto(paymentId: string): Promise<ReceiptPhotoResult> {
-	return runExclusive(async () => {
-		try {
-			const permission = await ImagePicker.requestCameraPermissionsAsync();
-
-			if (!permission.granted) return 'denied';
-		} catch (error) {
-			console.warn('Не удалось запросить доступ к камере', error);
-
-			return 'failed';
-		}
-
-		return saveFromPicker(paymentId, () => ImagePicker.launchCameraAsync(PICKER_OPTIONS));
-	});
+/** Сохраняет за платежом фото, выбранное в галерее. */
+export async function pickReceiptPhoto(paymentId: string) {
+	savePicked(paymentId, await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
 }
 
-/** Сохраняет за платежом изображение, выбранное в системной галерее. */
-export function pickReceiptPhoto(paymentId: string): Promise<ReceiptPhotoResult> {
-	return runExclusive(() => saveFromPicker(paymentId, () => ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS)));
-}
-
-/** Удаляет фото платежа вместе с файлом и связью. */
-export function removeReceiptPhoto(paymentId: string): void {
+/** Удаляет фото платежа вместе с файлом. */
+export function removeReceiptPhoto(paymentId: string) {
 	const { photos, removePhoto } = useReceiptPhotosStore.getState();
-	const current = photos[paymentId];
+	const photo = photos[paymentId];
 
-	if (!current) return;
+	if (!photo) return;
 
-	deletePhotoFile(current.uri);
+	deleteFile(photo.uri);
 	removePhoto(paymentId);
 }
