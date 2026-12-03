@@ -37,7 +37,7 @@ Expo меняет API в каждом SDK, поэтому память о про
 ## Команды
 
 ```bash
-npx expo start              # dev-сервер; пользователь открывает приложение в Expo Go
+npx expo start              # dev-сервер; открывается development build, клавиша s переключает на Expo Go
 npx expo install <пакет>    # установка пакета с версией под текущий SDK
 npm run lint                # eslint + steiger + prettier --check, должно быть 0 ошибок
 npm run lint:fsd            # steiger ./src: слои FSD, импорты, публичный API
@@ -45,9 +45,15 @@ npm run format              # prettier --write по app, src и корневым
 npm run typecheck           # tsc --noEmit
 npm test -- <path>          # jest-expo, точечно по изменённым файлам
 npx expo-doctor             # проверка совместимости зависимостей с SDK
+npx expo config --type introspect   # итоговый конфиг, в том числе права AndroidManifest
+eas build --platform android --profile development   # development build в облаке EAS
 ```
 
 Перед сообщением о готовности прогони `npm run lint` и `npm run typecheck`.
+
+Пользователь проверяет приложение в development build (профиль в `eas.json`, инструкция в `docs/manual-checks.md`). Сборку пересобирают только после установки пакета с нативным кодом или правки плагинов в `app.json`. Права Android проверяй через `introspect`: опция `false` в плагине блокирует право для всего приложения. Например, `microphonePermission: false` у `expo-image-picker` отнял бы микрофон у `expo-audio`. Node 24 в `eas.json` закреплён потому, что lock-файл пишет npm 11, а `npm ci` из npm 10 по умолчанию в EAS его не принимает; Firebase тоже требует Node 24.
+
+`npx expo install` переписывает отступы в `package.json` и `package-lock.json` пробелами, `npm run format` возвращает табы.
 
 Навигацию и раскладку агент проверяет в веб-версии: конфигурация `expo-web` в `.claude/launch.json` поднимает `expo start --web`, страница открывается во встроенном браузере с размером телефона. Функции устройства (камера, календарь, уведомления, жесты) веб-версия не покажет, и Expo Go агент открыть не может. Поэтому после изменения интерфейса перечисли пользователю, что посмотреть на телефоне.
 

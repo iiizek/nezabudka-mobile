@@ -1,14 +1,56 @@
-# Ручные проверки после шагов 3–17
+# Ручные проверки и код по шагам
 
-Выполнены все шаги 3–17, остановки не было. Каждый шаг прошёл `npm run lint`, `npm run typecheck` и `npm test`. Приложение на телефоне агенты не запускали, поэтому всё ниже проверяется вручную в Expo Go на Android.
+Выполнены все шаги 3–17, остановки не было. Каждый шаг прошёл `npm run lint`, `npm run typecheck` и `npm test`. Приложение на телефоне агенты не запускали, поэтому всё ниже проверяется вручную на Android.
 
-Шаг 14 (календарь) в Expo Go не работает: `expo-calendar` там заменён заглушкой. Сами события проверяются только в development build (`npx expo run:android` или EAS).
+Проверяйте в development build: в нём работают все шаги. В Expo Go работает всё, кроме шага 14: `expo-calendar` в Expo Go недоступен, и остров календаря показывает сообщение вместо кнопок.
+
+У каждого шага есть список «Код»: файлы, которые стоит открыть, чтобы объяснить решение. Ссылки ведут на текущие версии файлов, поэтому поздние шаги могли их дополнить. Например, шаг 12 заменил тексты на ключи словарей во всех экранах.
 
 ## Что сделать руками
 
-- Шаг 11: заведите проект Firebase по инструкции [docs/firebase-setup.md](firebase-setup.md). Включите Email/Password, создайте Firestore с правилами для `users/{uid}`.
-- Скопируйте `.env.example` в `.env` и заполните четыре ключа: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`. Затем запустите `npx expo start --clear`.
-- Шаг 14: для проверки календаря соберите development build.
+### Development build через EAS
+
+Сборка нужна один раз. Пересобирать её надо только после установки пакета с нативным кодом или правки плагинов в `app.json`. Код JavaScript сборка, как и Expo Go, берёт с компьютера через Metro.
+
+1. Обновите EAS CLI и проверьте вход: `npm install --global eas-cli`, затем `eas whoami`. Если вход не выполнен, запустите `eas login`.
+2. Запустите `eas build --platform android --profile development`. При первом запуске CLI предложит создать проект EAS: согласитесь, он допишет `extra.eas.projectId` в `app.json`, и это изменение нужно закоммитить. Затем CLI предложит сгенерировать ключ подписи Android: тоже согласитесь, ключ хранится в EAS.
+3. Сборка идёт в облаке примерно 10–20 минут. Когда она готова, CLI покажет ссылку и QR-код. Откройте ссылку на телефоне, скачайте APK и установите его; Android попросит разрешить установку из этого источника.
+4. На компьютере запустите `npx expo start`. С пакетом `expo-dev-client` команда открывает сборку, а не Expo Go. Откройте «Незабудку» на телефоне и выберите сервер разработки из той же сети Wi-Fi или отсканируйте QR-код из терминала. Клавиша `s` в терминале переключает обратно на Expo Go.
+
+Профиль сборки лежит в [eas.json](../eas.json), идентификатор приложения `com.nezabudka.app` — в [app.json](../app.json).
+
+### Firebase (шаг 11)
+
+- Заведите проект Firebase по инструкции [firebase-setup.md](firebase-setup.md): включите Email/Password и создайте Firestore с правилами для `users/{uid}`.
+- Скопируйте `.env.example` в `.env` и заполните четыре ключа: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`. Затем запустите `npx expo start --clear`. Ключи читает Metro на компьютере, поэтому development build пересобирать не нужно.
+
+## Как читать код
+
+Проект разложен по слоям Feature-Sliced Design, импорты идут только сверху вниз, это проверяет `npm run lint:fsd`:
+
+- `app/` — маршруты expo-router, каждый файл только реэкспортирует страницу;
+- `src/_app` — провайдеры и запуск приложения;
+- `src/_pages` — экраны;
+- `src/features` — действия, которые нужны нескольким экранам: облачная копия, календарь, заметки, фото, уведомления;
+- `src/entities` — платёж и настройки: модель, стор, карточка платежа;
+- `src/shared` — UI-кит и тема, клиенты внешних сервисов (`api/`), база (`db/`), переводы (`i18n/`).
+
+Запуск собран в [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx): шрифты, тема, язык, чтение базы и подписки фич. Пока данные не прочитаны, держится сплэш.
+
+Бизнес-правила лежат в чистых функциях `lib/*.utils.ts`, рядом с каждой лежит тест `*.test.ts`. Компоненты только показывают результат.
+
+### Шаги 1–2. База, навигация, ресурсы и стили
+
+Код
+- [app/_layout.tsx](../app/_layout.tsx) — корневой стек: вкладки, платёж, вход в модальном окне, фото чека на весь экран.
+- [app/(tabs)/_layout.tsx](<../app/(tabs)/_layout.tsx>) — три вкладки с иконками Tabler и своей панелью.
+- [app/payment/[id].tsx](../app/payment/[id].tsx) — маршрут с параметром; файлы в `app/` только реэкспортируют страницы из `src/_pages`.
+- [TabBar.tsx](../src/_app/navigation/TabBar.tsx) и [TabBarItem.tsx](../src/_app/navigation/TabBarItem.tsx) — своя нижняя панель: событие `tabPress` и `navigateToTab`.
+- [useStackScreenOptions.hook.tsx](../src/_app/navigation/useStackScreenOptions.hook.tsx) — шапка стека в цветах темы с кнопкой «Назад».
+- [tokens.ts](../src/shared/ui/theme/tokens.ts) и [theme.context.ts](../src/shared/ui/theme/theme.context.ts) — токены Islands (цвета, отступы, радиусы, шрифты), `useTheme()` и `createStyles()`.
+- [Icon.tsx](../src/shared/ui/icons/Icon.tsx), [Button.tsx](../src/shared/ui/button/Button.tsx), [Island.tsx](../src/shared/ui/island/Island.tsx) — UI-кит поверх темы.
+- [app.json](../app.json) и [assets/brand](../assets/brand) — иконка, адаптивная иконка Android и сплэш; PNG собирает `npm run icons`.
+- [steiger.config.ts](../steiger.config.ts) — правила проверки слоёв FSD.
 
 ## Проверки на телефоне
 
@@ -24,6 +66,13 @@ SHOULD
 - TalkBack на карточке и поле → карточка читается как кнопка с названием, суммой и статусом, ошибка зачитывается как предупреждение.
 - Суммы «12,00 $» и «45 000,00 ₽» не обрезаются, между разрядами неразрывный пробел.
 
+Код
+- [payment-status.utils.ts](../src/entities/payment/lib/payment-status.utils.ts) — статус платежа по числу дней до срока: просрочен, сегодня, скоро, позже.
+- [PaymentCard.tsx](../src/entities/payment/ui/PaymentCard.tsx) — стиль карточки зависит от статуса (рамка, цвет суммы) и от нажатия: `style={({ pressed }) => …}`.
+- [payment-status.palette.ts](../src/entities/payment/ui/payment-status.palette.ts) и [PaymentStatusBadge.tsx](../src/entities/payment/ui/PaymentStatusBadge.tsx) — цвета статуса из темы и значок.
+- [TextField.tsx](../src/shared/ui/text-field/TextField.tsx) — обводка поля по фокусу и ошибке.
+- [Button.tsx](../src/shared/ui/button/Button.tsx), [IconButton.tsx](../src/shared/ui/icon-button/IconButton.tsx), [TabBarItem.tsx](../src/_app/navigation/TabBarItem.tsx) — состояние нажатия у кнопок и вкладок.
+
 ### Шаг 4. DataBinding
 
 MUST
@@ -37,6 +86,14 @@ SHOULD
 - Переключатели валюты, «Повтор», «Напомнить» в светлой и тёмной темах, многострочная заметка растёт при вводе.
 - TalkBack: группа «Валюта», поле даты читается как кнопка с датой.
 
+Код
+- [paymentForm.schema.ts](../src/_pages/payment/model/paymentForm.schema.ts) — zod-схема формы: строка суммы превращается в число, ошибки отдаются ключами словаря.
+- [usePaymentForm.hook.ts](../src/_pages/payment/lib/hooks/usePaymentForm.hook.ts) — `useForm` с `zodResolver`: начальные значения из платежа и сохранение в стор.
+- [PaymentForm.tsx](../src/_pages/payment/ui/PaymentForm.tsx) — поля через `Controller`, переход «Далее» через `setFocus`.
+- [payment.store.ts](../src/entities/payment/model/payment.store.ts) — стор zustand с действиями `addPayment` и `updatePayment`; экраны читают его селекторами.
+- [MonthSummary.tsx](../src/_pages/payments/ui/MonthSummary.tsx) и [payment-totals.utils.ts](../src/entities/payment/lib/payment-totals.utils.ts) — итог месяца пересчитывается из стора сразу после сохранения.
+- [SegmentedControl.tsx](../src/shared/ui/segmented-control/SegmentedControl.tsx) и [DateField.tsx](../src/shared/ui/date-field/DateField.tsx) — поля кита: сегменты и системный выбор даты.
+
 ### Шаг 5. Списки
 
 MUST
@@ -47,6 +104,11 @@ SHOULD
 - Нажать карточку и «+»; добавить платёж в новом месяце → секция встаёт на место.
 - TalkBack: фильтр читается с числом платежей, заголовки секций как заголовки.
 - Пустое состояние вручную: временно поставить `payments: []` в сторе и проверить два кнопки, «Заполнить демо-данными» заменяет экран списком.
+
+Код
+- [PaymentsPage.tsx](../src/_pages/payments/ui/PaymentsPage.tsx) — `SectionList` с секциями по месяцам и пустым состоянием.
+- [payments.utils.ts](../src/_pages/payments/lib/payments.utils.ts) — фильтр, счётчики для подписей и группировка по месяцам (`groupPaymentsByMonth`).
+- [PaymentsSectionHeader.tsx](../src/_pages/payments/ui/PaymentsSectionHeader.tsx), [PaymentsFilter.tsx](../src/_pages/payments/ui/PaymentsFilter.tsx), [PaymentsEmpty.tsx](../src/_pages/payments/ui/PaymentsEmpty.tsx) — заголовок секции, фильтр и пустой список.
 
 ### Шаг 6. Продвинутые списки
 
@@ -61,6 +123,13 @@ SHOULD
 - Оплата разового платежа («Страховка автомобиля») → «убрана в архив»; «Отменить» возвращает; при уходе с вкладки плашка скрывается.
 - Подложки свайпа читаются, режим «уменьшить движение» включён.
 
+Код
+- [PaymentSwipeRow.tsx](../src/_pages/payments/ui/PaymentSwipeRow.tsx) — `ReanimatedSwipeable`: свайп вправо отмечает оплату, влево просит удалить.
+- [PaymentsPage.tsx](../src/_pages/payments/ui/PaymentsPage.tsx) — обработчики свайпов, подтверждение удаления через `Alert`, pull-to-refresh через `RefreshControl`.
+- [payment.store.ts](../src/entities/payment/model/payment.store.ts) — `markPaid`, `undoPaid`, `deletePayment`: история оплат и архив разовых платежей.
+- [payment-dates.utils.ts](../src/entities/payment/lib/payment-dates.utils.ts) — `shiftDueByPeriod`: сдвиг срока на период повтора.
+- [PaymentUndoSnack.tsx](../src/_pages/payments/ui/PaymentUndoSnack.tsx) — плашка с кнопкой «Отменить».
+
 ### Шаг 7. Темы
 
 MUST
@@ -71,6 +140,13 @@ MUST
 SHOULD
 - Тёмная схема: карточки статусов, форма, плашка отмены, диалог удаления читаются (нативный диалог может следовать системной теме).
 - «Светлая» при тёмной системной теме и наоборот → статус-бар и шапки соответствуют выбору в приложении.
+
+Код
+- [settings.store.ts](../src/entities/settings/model/settings.store.ts) — настройки в zustand с `persist` и AsyncStorage: выбор переживает перезапуск.
+- [theme-mode.utils.ts](../src/entities/settings/lib/theme-mode.utils.ts) — `resolveScheme`: в режиме «Авто» схема следует системной.
+- [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx) — `useColorScheme()` и выбранный режим определяют, какие токены попадут в `ThemeContext`.
+- [tokens.ts](../src/shared/ui/theme/tokens.ts) — две палитры: `lightTheme` и `darkTheme`.
+- [ThemeModeSetting.tsx](../src/_pages/settings/ui/ThemeModeSetting.tsx) — остров «Оформление» с выбором темы.
 
 ### Шаг 8. Градиент и анимации
 
@@ -86,6 +162,14 @@ SHOULD
 - Режим «Убрать анимации» → суммы и карточки без анимации.
 - «Заполнить демо-данными» → список сразу, без анимации.
 
+Код
+- [MonthSummary.tsx](../src/_pages/payments/ui/MonthSummary.tsx) — `LinearGradient` из `expo-linear-gradient` под островом итога.
+- [AnimatedAmount.tsx](../src/_pages/payments/ui/AnimatedAmount.tsx) — сумма досчитывается через `withTiming` из Reanimated.
+- [PaymentCardAppear.tsx](../src/_pages/payments/ui/PaymentCardAppear.tsx) — карточки появляются через `FadeInDown` с задержкой по номеру.
+- [ForecastBar.tsx](../src/_pages/totals/ui/ForecastBar.tsx) — столбики на «Итогах» плавно растут.
+- Все три анимации проверяют `useReducedMotion()` и при системной настройке «убрать анимации» сразу показывают конечное состояние.
+- [tokens.ts](../src/shared/ui/theme/tokens.ts) — цвета градиента и длительности анимаций.
+
 ### Шаг 9. Локальная БД (SQLite)
 
 MUST
@@ -95,6 +179,14 @@ MUST
 SHOULD
 - Удалить все платежи и перезапустить → пустое состояние без демо-данных; изменённая сумма сохраняется.
 - Две оплаты подряд и быстрый перезапуск → сроки сдвинуты, сплэш не зависает.
+
+Код
+- [database.ts](../src/shared/db/database.ts) и [migrations.ts](../src/shared/db/migrations.ts) — открытие базы `nezabudka.db` и миграции по `PRAGMA user_version`.
+- [payment.repository.ts](../src/entities/payment/api/payment.repository.ts) — чтение платежей, архива и истории и их запись одной транзакцией.
+- [payment.rows.utils.ts](../src/entities/payment/lib/payment.rows.utils.ts) — перевод платежа в строку таблицы и обратно с проверкой значений.
+- [payment.persistence.ts](../src/entities/payment/model/payment.persistence.ts) — чтение базы при запуске и запись снимка после каждого изменения стора.
+- [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx) — `initPaymentStorage()` выполняется до скрытия сплэша.
+- [metro.config.js](../metro.config.js) — нужен только вебу: файл wasm и заголовки для expo-sqlite.
 
 ### Шаг 10. REST: курсы ЦБ
 
@@ -109,6 +201,14 @@ SHOULD
 - Столбики растут за 0,7 с; с «уменьшить движение» сразу в конечной высоте.
 - Двойное нажатие «Обновить курсы» → второй запрос не стартует; после изменения платежей итог обновляется без перезапуска.
 - Недельный и месячный платёж: первый столбик равен итогу острова на «Платежах».
+
+Код
+- [rates.api.ts](../src/shared/api/rates.api.ts) — REST-запрос к cbr-xml-daily.ru, таймаут через `AbortController` и строгий разбор ответа.
+- [rates.repository.ts](../src/_pages/totals/api/rates.repository.ts) — кэш курсов в SQLite; таблица `cbr_rates` создаётся миграцией в [migrations.ts](../src/shared/db/migrations.ts).
+- [rates.loader.ts](../src/_pages/totals/model/rates.loader.ts) — курс из сети, при сбое сохранённый, иначе «курса нет».
+- [useRates.hook.ts](../src/_pages/totals/lib/hooks/useRates.hook.ts) — запрос при фокусе вкладки (`useFocusEffect`) и по кнопке.
+- [totals.utils.ts](../src/_pages/totals/lib/totals.utils.ts) — пересчёт в рубли и прогноз на 6 месяцев.
+- [TotalsPage.tsx](../src/_pages/totals/ui/TotalsPage.tsx) и [RatesBanner.tsx](../src/_pages/totals/ui/RatesBanner.tsx) — экран «Итоги» и плашка «Нет сети».
 
 ### Шаг 11. Firebase
 
@@ -126,6 +226,15 @@ SHOULD
 - «Сохранить» при пустом списке (отказ и согласие), «Восстановить» без копии → «В облаке нет копии».
 - Rules Playground: чтение `users/<uid>` другого пользователя запрещено.
 
+Код
+- [firebase.api.ts](../src/shared/api/firebase.api.ts) — Firebase из ключей `.env`: вход, регистрация, выход, чтение и запись документа `users/{uid}`, таймаут операций.
+- [cloud.actions.ts](../src/features/cloud-backup/model/cloud.actions.ts) — сохранение и восстановление копии с подтверждением.
+- [backup.schema.ts](../src/features/cloud-backup/model/backup.schema.ts) и [backup.utils.ts](../src/features/cloud-backup/lib/backup.utils.ts) — формат документа копии и его проверка.
+- [cloud.store.ts](../src/features/cloud-backup/model/cloud.store.ts) — состояние облака: подписка на пользователя Firebase и сведения о копии.
+- [loginForm.schema.ts](../src/_pages/login/model/loginForm.schema.ts) и [LoginForm.tsx](../src/_pages/login/ui/LoginForm.tsx) — форма входа и регистрации.
+- [CloudSetting.tsx](../src/_pages/settings/ui/CloudSetting.tsx) и [CloudAccount.tsx](../src/_pages/settings/ui/CloudAccount.tsx) — остров «Облачная копия» в настройках.
+- [firebase-setup.md](firebase-setup.md) — правила Firestore: документ читает и пишет только владелец.
+
 ### Шаг 12. Локализация
 
 MUST
@@ -139,6 +248,15 @@ SHOULD
 - Сообщения об ошибках формы, диалоги, ошибки облака на языке интерфейса; ошибка в открытой форме переходит на новый язык.
 - Свайпы на английском: «Paid», «Delete», «Undo», диалог удаления; «&» в названии не искажается.
 
+Код
+- [i18n.ts](../src/shared/i18n/i18n.ts) — экземпляр i18next с двумя словарями.
+- [ru.ts](../src/shared/i18n/locales/ru.ts) и [en.ts](../src/shared/i18n/locales/en.ts) — словари; склонения задаются ключами `_one`, `_few`, `_many`.
+- [format.utils.ts](../src/shared/i18n/format.utils.ts) — даты и суммы через `Intl` на языке интерфейса.
+- [language.utils.ts](../src/entities/settings/lib/language.utils.ts) — `resolveLanguage`: выбор пользователя, иначе язык телефона.
+- [AppProviders.tsx](../src/_app/bootstrap/AppProviders.tsx) — язык телефона из `expo-localization` и смена языка i18next.
+- [LanguageSetting.tsx](../src/_pages/settings/ui/LanguageSetting.tsx) — переключатель языка в настройках.
+- [paymentForm.schema.ts](../src/_pages/payment/model/paymentForm.schema.ts) — ошибки проверки отдаются ключами, поэтому переводятся при смене языка.
+
 ### Шаг 13. Файлы
 
 MUST
@@ -150,6 +268,12 @@ SHOULD
 - Пустой список → «Нет данных для экспорта», файл не создаётся.
 - Закрыть окно «Поделиться» без выбора → без ошибки; двойное нажатие не запускает второй экспорт.
 - Остров «Данные на телефоне» в двух темах, на английском, склонения, TalkBack.
+
+Код
+- [files.api.ts](../src/shared/api/files.api.ts) — запись файла (`expo-file-system`), окно «Поделиться» (`expo-sharing`) и выбор файла (`expo-document-picker`).
+- [data-files.utils.ts](../src/_pages/settings/lib/data-files.utils.ts) — сборка CSV и JSON, разбор JSON при импорте.
+- [data-files.actions.ts](../src/_pages/settings/model/data-files.actions.ts) — экспорт и импорт с подтверждением замены данных.
+- [useDataFiles.hook.ts](../src/_pages/settings/lib/hooks/useDataFiles.hook.ts) и [DataFilesSetting.tsx](../src/_pages/settings/ui/DataFilesSetting.tsx) — остров «Данные на телефоне».
 
 ### Шаг 14. Google Calendar
 
@@ -168,6 +292,14 @@ SHOULD
 - Остров в двух темах и на двух языках, склонения «1 из 1 платежа», «2 из 2 платежей», «5 из 6 платежей», TalkBack.
 - Перезапуск не удаляет события, оплата снова обновляет событие.
 
+Код
+- [calendar.api.ts](../src/shared/api/calendar.api.ts) — `expo-calendar`: разрешение, список календарей, создание, правка и удаление событий; в Expo Go модуль не подключается.
+- [calendar-sync.utils.ts](../src/features/calendar-sync/lib/calendar-sync.utils.ts) — поля события на весь день с напоминанием и выбор календаря по умолчанию.
+- [calendar-sync.actions.ts](../src/features/calendar-sync/model/calendar-sync.actions.ts) — «Добавить все», «Убрать события» и выбор календаря.
+- [calendar-sync.reconcile.ts](../src/features/calendar-sync/model/calendar-sync.reconcile.ts) — подписка на стор платежей: оплата, правка и удаление обновляют события.
+- [calendar-sync.store.ts](../src/features/calendar-sync/model/calendar-sync.store.ts) — связи «платёж — событие» в AsyncStorage.
+- [CalendarSetting.tsx](../src/_pages/settings/ui/CalendarSetting.tsx) и [useCalendarSync.hook.ts](../src/_pages/settings/lib/hooks/useCalendarSync.hook.ts) — остров «Google Календарь».
+
 ### Шаг 15. Аудио
 
 MUST
@@ -181,6 +313,14 @@ SHOULD
 - «Записать заново» с подтверждением и отказом; «Удалить заметку» с отказом и подтверждением; уход с экрана во время записи прекращает запись без сохранения.
 - Оплата разового платежа и отмена → заметка остаётся; в JSON-копии нет путей к файлам.
 - Английский интерфейс блока, быстрое двойное нажатие запускает одну запись.
+
+Код
+- [useVoiceRecorder.hook.ts](../src/_pages/payment/lib/hooks/useVoiceRecorder.hook.ts) — `useAudioRecorder` из `expo-audio`: разрешение на микрофон при нажатии и автостоп на 60 секундах.
+- [useVoicePlayer.hook.ts](../src/_pages/payment/lib/hooks/useVoicePlayer.hook.ts) — `useAudioPlayer`: пуск, пауза и позиция.
+- [useVoiceNote.hook.ts](../src/_pages/payment/lib/hooks/useVoiceNote.hook.ts) — запись, замена с подтверждением и удаление заметки.
+- [voice-notes.files.ts](../src/features/voice-notes/model/voice-notes.files.ts) — копирование записи в папку приложения.
+- [voice-notes.store.ts](../src/features/voice-notes/model/voice-notes.store.ts) и [voice-notes.cleanup.ts](../src/features/voice-notes/model/voice-notes.cleanup.ts) — связь «платёж — заметка» и удаление заметки вместе с платежом.
+- [VoiceNoteSection.tsx](../src/_pages/payment/ui/VoiceNoteSection.tsx) и [VoiceNotePlayer.tsx](../src/_pages/payment/ui/VoiceNotePlayer.tsx) — блок заметки на экране платежа.
 
 ### Шаг 16. Камера и изображения
 
@@ -197,6 +337,13 @@ SHOULD
 - PNG из галереи, затем удалить исходник → фото открывается, платёж не ломается.
 - Английский интерфейс; оплата разового платежа с фото и отмена → фото сохраняется.
 
+Код
+- [receipt-photos.actions.ts](../src/features/receipt-photos/model/receipt-photos.actions.ts) — `expo-image-picker`: камера с запросом разрешения и выбор из галереи.
+- [receipt-photos.files.ts](../src/features/receipt-photos/model/receipt-photos.files.ts) — копирование снимка в папку приложения.
+- [receipt-photos.store.ts](../src/features/receipt-photos/model/receipt-photos.store.ts) и [receipt-photos.cleanup.ts](../src/features/receipt-photos/model/receipt-photos.cleanup.ts) — связь «платёж — фото» и очистка.
+- [ReceiptPhotoSection.tsx](../src/_pages/payment/ui/ReceiptPhotoSection.tsx) — блок с миниатюрой через `expo-image`.
+- [ReceiptPhotoPage.tsx](../src/_pages/receipt-photo/ui/ReceiptPhotoPage.tsx) — просмотр фото на весь экран.
+
 ### Шаг 17. Уведомления
 
 MUST
@@ -209,6 +356,13 @@ SHOULD
 - Смена языка и перезапуск при включённом переключателе → остров переведён, флаг сохранён.
 - Остров в двух темах, ползунок виден, TalkBack читает «Уведомления о сроках».
 - Резервная копия не содержит настройку уведомлений; остальные экраны без регрессий.
+
+Код
+- [notifications.api.ts](../src/shared/api/notifications.api.ts) — `expo-notifications`: канал Android, разрешение, уведомление на дату и отмена.
+- [payment-notifications.utils.ts](../src/features/payment-notifications/lib/payment-notifications.utils.ts) — момент уведомления (10:00 за N дней до срока) и отбор тех, что ещё впереди.
+- [payment-notifications.reconcile.ts](../src/features/payment-notifications/model/payment-notifications.reconcile.ts) — уведомления пересоздаются при изменении платежей, переключателя или языка.
+- [payment-notifications.actions.ts](../src/features/payment-notifications/model/payment-notifications.actions.ts) — включение, выключение и тестовое уведомление.
+- [NotificationSetting.tsx](../src/_pages/settings/ui/NotificationSetting.tsx) — переключатель и кнопка «Отправить тестовое».
 
 ## Допущения агентов
 

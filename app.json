@@ -8,6 +8,7 @@
 		"scheme": "nezabudka",
 		"userInterfaceStyle": "automatic",
 		"android": {
+			"package": "com.nezabudka.app",
 			"adaptiveIcon": {
 				"backgroundColor": "#4cc6f1",
 				"foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -50,7 +51,6 @@
 				"expo-image-picker",
 				{
 					"cameraPermission": "Незабудка снимает фото чеков к платежам",
-					"microphonePermission": false,
 					"photosPermission": false
 				}
 			],
@@ -60,6 +60,11 @@
 		"experiments": {
 			"typedRoutes": true,
 			"reactCompiler": true
+		},
+		"extra": {
+			"eas": {
+				"projectId": "ac742224-5a3a-46c5-8bdc-215b3c8208ac"
+			}
 		}
 	}
 }
