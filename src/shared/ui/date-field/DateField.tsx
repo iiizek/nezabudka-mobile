@@ -1,6 +1,6 @@
+import { Platform, Pressable, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import IconCalendar from '@tabler/icons-react-native/IconCalendar';
-import { Platform, Pressable, View } from 'react-native';
 
 import { formatDayMonthYear, useTranslation } from '@/shared/i18n';
 
@@ -18,6 +18,7 @@ interface IDateFieldProps {
 export function DateField({ label, value, onChange }: IDateFieldProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	useTranslation();
 	const theme = useTheme();
 	const styles = useStyles();

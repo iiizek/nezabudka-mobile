@@ -1,5 +1,5 @@
-import IconPlayerStop from '@tabler/icons-react-native/IconPlayerStop';
 import { View } from 'react-native';
+import IconPlayerStop from '@tabler/icons-react-native/IconPlayerStop';
 
 import { formatDuration, MAX_VOICE_NOTE_MS } from '@/features/voice-notes';
 import { useTranslation } from '@/shared/i18n';

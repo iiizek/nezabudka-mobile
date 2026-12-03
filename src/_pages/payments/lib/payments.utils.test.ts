@@ -1,5 +1,4 @@
 import type { Currency, Payment } from '@/entities/payment';
-
 import { shiftDueByPeriod } from '@/entities/payment';
 import { formatMoney, i18n } from '@/shared/i18n';
 
@@ -151,6 +150,7 @@ describe('после оплаты', () => {
 			['Ноябрь', 1],
 			['Декабрь', 1],
 		]);
+
 		expect(after).toHaveLength(1);
 		expect(after[0].title).toBe('Декабрь');
 		expect(after[0].data.map((item) => item.id)).toEqual(['other', 'rent']);
@@ -174,6 +174,7 @@ describe('после оплаты', () => {
 		expect(formatPaidMessage('Rent & Co.', 'month', '2026-12-22')).toBe(
 			'Rent & Co. paid. Next payment on December 22'
 		);
+
 		expect(formatPaidMessage('Insurance', 'once', '2026-12-01')).toBe('Insurance paid and archived');
 
 		await i18n.changeLanguage('ru');

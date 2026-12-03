@@ -7,10 +7,13 @@ const amountSchema = z
 	.refine((value) => value.trim() !== '', 'errors.amountRequired')
 	.transform((value, ctx) => {
 		const amount = parseAmount(value);
+
 		if (amount === null || amount <= 0) {
 			ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'errors.amountPositive' });
+
 			return z.NEVER;
 		}
+
 		return amount;
 	});
 

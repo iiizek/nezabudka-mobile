@@ -11,17 +11,22 @@ const mockStorage: { saved: IPaymentSnapshot; saves: IPaymentSnapshot[]; failNex
 };
 
 jest.mock('@/shared/db/database', () => ({ openDatabase: jest.fn() }));
+
 jest.mock('../api/payment.repository', () => ({
 	loadPaymentSnapshot: async () => {
 		if (mockStorage.failLoad) throw new Error('load failed');
+
 		return mockStorage.saved;
 	},
 	savePaymentSnapshot: async (_db: unknown, snapshot: IPaymentSnapshot) => {
 		await Promise.resolve();
+
 		if (mockStorage.failNextSave) {
 			mockStorage.failNextSave = false;
+
 			throw new Error('save failed');
 		}
+
 		mockStorage.saves.push(snapshot);
 		mockStorage.saved = snapshot;
 	},
@@ -36,6 +41,7 @@ const values: PaymentValues = {
 	remindDays: 3,
 	note: '',
 };
+
 const today = new Date('2026-12-02T10:00:00');
 const fakeDb = {} as never;
 

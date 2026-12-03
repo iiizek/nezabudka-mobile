@@ -10,5 +10,6 @@ export {
 	formatNumber,
 	getCurrentLanguage,
 } from './format.utils';
+
 export { i18n } from './i18n';
 export { isAppLanguage, languageNames, languages, localeTags, type AppLanguage } from './languages';

@@ -14,6 +14,7 @@ export type EventChange = { kind: 'remove' | 'update'; paymentId: string };
 /** Строит подпись из полей платежа, которые попадают в событие; по ней видно, что событие устарело. */
 export function getEventSignature(payment: Payment): string {
 	const { name, amount, currency, due, remindDays, note } = payment;
+
 	return JSON.stringify([name, amount, currency, due, remindDays, note]);
 }
 
@@ -57,6 +58,7 @@ export function planEventChanges(prev: Payment[], next: Payment[], events: Recor
 
 	for (const [paymentId, link] of Object.entries(events)) {
 		const payment = nextById.get(paymentId);
+
 		if (payment) {
 			if (getEventSignature(payment) !== link.signature) changes.push({ kind: 'update', paymentId });
 		} else if (prevIds.has(paymentId)) {

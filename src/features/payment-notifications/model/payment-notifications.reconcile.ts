@@ -12,16 +12,20 @@ async function rebuild() {
 
 	try {
 		await cancelAll();
+
 		if (!useSettingsStore.getState().notificationsEnabled) return;
+
 		if (!(await getNotificationAccess())) return;
 
 		const planned = planNotifications(usePaymentStore.getState().payments, new Date());
+
 		for (const item of planned) {
 			try {
 				const body = i18n.t(getBodyKey(item.daysLeft), {
 					count: item.daysLeft,
 					amount: formatMoney(item.amount, item.currency),
 				});
+
 				await scheduleAt({ title: item.title, body }, item.fireAt);
 			} catch (error) {
 				console.warn('Не удалось поставить уведомление', error);
@@ -46,10 +50,13 @@ export function startPaymentNotifications() {
 	const unsubscribePayments = usePaymentStore.subscribe((state, prev) => {
 		if (state.payments !== prev.payments) requestRebuild();
 	});
+
 	const unsubscribeSettings = useSettingsStore.subscribe((state, prev) => {
 		if (state.notificationsEnabled !== prev.notificationsEnabled) requestRebuild();
 	});
+
 	i18n.on('languageChanged', requestRebuild);
+
 	stopWatching = () => {
 		unsubscribePayments();
 		unsubscribeSettings();

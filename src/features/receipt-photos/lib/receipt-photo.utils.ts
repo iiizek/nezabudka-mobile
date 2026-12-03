@@ -11,5 +11,6 @@ export function findOrphanedPhotoIds(
 	archived: { id: string }[]
 ): string[] {
 	const alive = new Set([...payments, ...archived].map((payment) => payment.id));
+
 	return photoIds.filter((id) => !alive.has(id));
 }

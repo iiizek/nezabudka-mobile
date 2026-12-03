@@ -3,9 +3,9 @@ import {
 	createEvent,
 	deleteEvent,
 	isCalendarAvailable,
+	type IWritableCalendar,
 	listWritableCalendars,
 	requestCalendarAccess,
-	type IWritableCalendar,
 } from '@/shared/api/calendar.api';
 import { formatMoney } from '@/shared/i18n';
 
@@ -29,23 +29,29 @@ export function addAllEvents(): Promise<AddAllResult> {
 		if (!isCalendarAvailable()) return { kind: 'unavailable' };
 
 		const { payments } = usePaymentStore.getState();
+
 		if (payments.length === 0) return { kind: 'empty' };
 
 		const { events } = useCalendarSyncStore.getState();
 		const pending = payments.filter((payment) => !events[payment.id]);
+
 		if (pending.length === 0) return { kind: 'allLinked' };
 
 		if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
 		const calendar = resolveCalendar(useCalendarSyncStore.getState().calendarId, await listWritableCalendars());
+
 		if (!calendar) return { kind: 'noCalendars' };
+
 		useCalendarSyncStore.getState().setCalendar(calendar.id, calendar.title);
 
 		let added = 0;
 		let failed = 0;
+
 		for (const { id } of pending) {
 			// Платёж мог измениться или пропасть, пока создавались прошлые события.
 			const payment = usePaymentStore.getState().payments.find((item) => item.id === id);
+
 			if (!payment) continue;
 
 			try {
@@ -68,12 +74,14 @@ export function removeAllEvents(): Promise<RemoveAllResult> {
 		if (!isCalendarAvailable()) return { kind: 'unavailable' };
 
 		const links = Object.entries(useCalendarSyncStore.getState().events);
+
 		if (links.length === 0) return { kind: 'empty' };
 
 		if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
 		let removed = 0;
 		let failed = 0;
+
 		for (const [paymentId, link] of links) {
 			try {
 				await deleteEvent(link.eventId);
@@ -93,10 +101,12 @@ export function removeAllEvents(): Promise<RemoveAllResult> {
 export function loadCalendars(): Promise<LoadCalendarsResult> {
 	return enqueueCalendarTask(async () => {
 		if (!isCalendarAvailable()) return { kind: 'unavailable' };
+
 		if (!(await requestCalendarAccess())) return { kind: 'denied' };
 
 		const calendars = await listWritableCalendars();
 		const selected = resolveCalendar(useCalendarSyncStore.getState().calendarId, calendars);
+
 		return { kind: 'ok', calendars, selectedId: selected?.id ?? null };
 	});
 }

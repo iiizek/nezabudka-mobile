@@ -8,6 +8,7 @@ function collectKeys(node: unknown, prefix = ''): string[] {
 
 	return Object.entries(node).flatMap(([key, value]) => {
 		const path = prefix ? `${prefix}.${key}` : key;
+
 		return typeof value === 'string'
 			? [path.replace(/_(zero|one|two|few|many|other)$/, '')]
 			: collectKeys(value, path);
@@ -16,7 +17,9 @@ function collectKeys(node: unknown, prefix = ''): string[] {
 
 function collectValues(node: unknown): string[] {
 	if (typeof node === 'string') return [node];
+
 	if (typeof node !== 'object' || node === null) return [];
+
 	return Object.values(node).flatMap(collectValues);
 }
 
@@ -37,6 +40,7 @@ describe('словари', () => {
 
 	it('показывают русский текст, если перевода на английском нет', async () => {
 		const instance = i18n.createInstance();
+
 		await instance.init({
 			resources: { ru: { translation: { only: 'Только по-русски' } }, en: { translation: {} } },
 			lng: 'en',

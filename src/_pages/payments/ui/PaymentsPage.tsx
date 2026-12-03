@@ -1,17 +1,17 @@
-import IconPlus from '@tabler/icons-react-native/IconPlus';
-import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import IconPlus from '@tabler/icons-react-native/IconPlus';
+import { Link, router, useFocusEffect } from 'expo-router';
 
+import { useCalendarSyncStore } from '@/features/calendar-sync';
 import {
 	getMonthTotals,
 	getOverdueTotals,
 	parseDay,
+	type Payment,
 	PaymentCard,
 	usePaymentStore,
-	type Payment,
 } from '@/entities/payment';
-import { useCalendarSyncStore } from '@/features/calendar-sync';
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { IconButton } from '@/shared/ui/icon-button';
@@ -30,6 +30,7 @@ import { PaymentCardAppear } from './PaymentCardAppear';
 import { PaymentsEmpty } from './PaymentsEmpty';
 import { PaymentsFilter } from './PaymentsFilter';
 import { PaymentsSectionHeader } from './PaymentsSectionHeader';
+import { PaymentsSeparator } from './PaymentsSeparator';
 import { PaymentSwipeRow } from './PaymentSwipeRow';
 import { PaymentUndoSnack } from './PaymentUndoSnack';
 
@@ -47,6 +48,7 @@ interface IUndoSnack {
 export function PaymentsPage() {
 	// Заголовки секций и суммы берутся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const payments = usePaymentStore((state) => state.payments);
@@ -63,12 +65,15 @@ export function PaymentsPage() {
 
 	useEffect(() => {
 		const timer = setTimeout(() => setIntro(false), INTRO_WINDOW_MS);
+
 		return () => clearTimeout(timer);
 	}, []);
 
 	useEffect(() => {
 		if (!snack) return;
+
 		const timer = setTimeout(() => setSnack(null), SNACK_TIMEOUT_MS);
+
 		return () => clearTimeout(timer);
 	}, [snack]);
 
@@ -79,6 +84,7 @@ export function PaymentsPage() {
 	const handlePay = (payment: Payment) => {
 		const { markPaid } = usePaymentStore.getState();
 		const entryId = markPaid(payment.id, new Date());
+
 		if (!entryId) return;
 
 		const nextDue = usePaymentStore.getState().payments.find((item) => item.id === payment.id)?.due ?? payment.due;
@@ -87,6 +93,7 @@ export function PaymentsPage() {
 
 	const handleUndo = () => {
 		if (!snack) return;
+
 		usePaymentStore.getState().undoPaid(snack.entryId);
 		setSnack(null);
 	};
@@ -116,6 +123,7 @@ export function PaymentsPage() {
 
 	const handleRefresh = () => {
 		if (refreshing) return;
+
 		setRefreshing(true);
 		refreshTimer.current = setTimeout(() => setRefreshing(false), REFRESH_DURATION_MS);
 	};
@@ -154,7 +162,7 @@ export function PaymentsPage() {
 				keyExtractor={(payment) => payment.id}
 				stickySectionHeadersEnabled={false}
 				refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-				ItemSeparatorComponent={Separator}
+				ItemSeparatorComponent={PaymentsSeparator}
 				ListHeaderComponent={
 					<View style={styles.listHeader}>
 						<MonthSummary totals={totals} overdue={overdue} />
@@ -189,12 +197,6 @@ export function PaymentsPage() {
 	);
 }
 
-function Separator() {
-	const styles = useStyles();
-
-	return <View style={styles.separator} />;
-}
-
 const useStyles = createStyles((t) => ({
 	root: {
 		flex: 1,
@@ -206,9 +208,6 @@ const useStyles = createStyles((t) => ({
 	},
 	listHeader: {
 		gap: t.space.xs,
-	},
-	separator: {
-		height: t.space.xs,
 	},
 	noMatches: {
 		padding: t.space.lg,

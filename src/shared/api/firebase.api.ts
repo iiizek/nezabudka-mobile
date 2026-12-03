@@ -38,6 +38,7 @@ export function isCloudConfigured(): boolean {
 /** Отклоняет обещание ошибкой `cloud/timeout`, если оно не завершилось за заданное время. */
 export function withTimeout<T>(promise: Promise<T>, ms: number = OPERATION_TIMEOUT_MS): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const timeout = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => reject(new CloudError('cloud/timeout')), ms);
 	});
@@ -55,6 +56,7 @@ async function loadSdk() {
 			import('firebase/firestore'),
 			import('@react-native-async-storage/async-storage'),
 		]);
+
 	// Metro берёт сборку для React Native, но типы пакета её не описывают.
 	const { getReactNativePersistence } = authModule as unknown as {
 		getReactNativePersistence: (storage: typeof AsyncStorage) => Persistence;
@@ -70,6 +72,7 @@ async function loadSdk() {
 			});
 
 	let auth;
+
 	try {
 		auth = authModule.initializeAuth(app, {
 			persistence: getReactNativePersistence(AsyncStorage),
@@ -80,6 +83,7 @@ async function loadSdk() {
 	}
 
 	let db;
+
 	try {
 		db = firestoreModule.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 	} catch {
@@ -91,7 +95,9 @@ async function loadSdk() {
 
 function getSdk() {
 	if (!isCloudConfigured()) throw new CloudError('cloud/not-configured');
+
 	sdkPromise ??= loadSdk();
+
 	return sdkPromise;
 }
 
@@ -107,10 +113,12 @@ export function watchCloudUser(callback: (user: ICloudUser | null) => void): () 
 	getSdk()
 		.then(({ auth, authModule }) => {
 			if (stopped) return;
+
 			unsubscribe = authModule.onAuthStateChanged(auth, (user) => callback(toUser(user)));
 		})
 		.catch((error) => {
 			console.warn('Не удалось запустить Firebase', error);
+
 			if (!stopped) callback(null);
 		});
 
@@ -148,8 +156,10 @@ export async function writeBackupDocument(uid: string, data: Record<string, unkn
 export async function readBackupDocument(uid: string): Promise<IBackupRecord | null> {
 	const { db, firestoreModule: fs } = await getSdk();
 	const snapshot = await withTimeout(fs.getDocFromServer(fs.doc(db, 'users', uid)));
+
 	if (!snapshot.exists()) return null;
 
 	const { savedAt, ...data } = snapshot.data();
+
 	return { savedAt: savedAt instanceof fs.Timestamp ? savedAt.toDate() : null, data };
 }

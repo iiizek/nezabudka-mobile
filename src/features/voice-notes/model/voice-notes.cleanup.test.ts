@@ -1,4 +1,4 @@
-import { initialPaymentState, usePaymentStore, type Payment } from '@/entities/payment';
+import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
 
 import { startVoiceNotesCleanup, stopVoiceNotesCleanup } from './voice-notes.cleanup';
 import { deleteNoteFile } from './voice-notes.files';
@@ -7,6 +7,7 @@ import { initialVoiceNotesState, useVoiceNotesStore } from './voice-notes.store'
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('./voice-notes.files', () => ({
 	deleteNoteFile: jest.fn(),
 	persistRecording: jest.fn(),
@@ -24,6 +25,7 @@ const monthly: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const once: Payment = { ...monthly, id: 'p2', name: 'Налог', repeat: 'once' };
 
 const note = (id: string) => ({ uri: `file:///${id}.m4a`, durationMs: 4000 });
@@ -37,6 +39,7 @@ beforeEach(() => {
 	stopVoiceNotesCleanup();
 	mockDeleteFile.mockReset();
 	usePaymentStore.setState({ ...initialPaymentState, payments: [monthly, once] });
+
 	useVoiceNotesStore.setState({
 		...initialVoiceNotesState,
 		notes: { p1: note('p1'), p2: note('p2') },

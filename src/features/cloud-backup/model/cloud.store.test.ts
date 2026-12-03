@@ -20,10 +20,13 @@ beforeEach(() => {
 	useCloudStore.setState({ ...initialCloudState, status: 'checking' });
 	mockConfigured.mockReturnValue(true);
 	mockWatch.mockReset();
+
 	mockWatch.mockImplementation((callback) => {
 		emit = callback;
+
 		return jest.fn();
 	});
+
 	mockRead.mockReset();
 	mockRead.mockResolvedValue(null);
 });
@@ -53,6 +56,7 @@ describe('startCloudSession', () => {
 			email: 'a@b.ru',
 			backup: { state: 'ready', savedAt, paymentCount: 3 },
 		});
+
 		expect(mockRead).toHaveBeenCalledWith('u1');
 	});
 

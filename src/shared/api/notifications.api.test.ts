@@ -21,9 +21,11 @@ type Api = typeof import('./notifications.api');
 /** Загружает модуль заново, чтобы кэш ленивого подключения не переходил между тестами. */
 function loadApi(options: { os?: string; broken?: boolean } = {}): Api {
 	let api!: Api;
+
 	jest.isolateModules(() => {
 		jest.doMock('react-native', () => ({ Platform: { OS: options.os ?? 'android' } }));
 		jest.doMock('@/shared/i18n', () => ({ i18n: { t: (key: string) => key } }));
+
 		if (options.broken) {
 			jest.doMock('expo-notifications', () => {
 				throw new Error('нет нативного модуля');
@@ -31,9 +33,11 @@ function loadApi(options: { os?: string; broken?: boolean } = {}): Api {
 		} else {
 			jest.doMock('expo-notifications', () => mockModule);
 		}
+
 		// eslint-disable-next-line @typescript-eslint/no-require-imports
 		api = require('./notifications.api') as Api;
 	});
+
 	return api;
 }
 
@@ -93,6 +97,7 @@ describe('notifications.api', () => {
 		const id = await api.scheduleAt({ title: 'Аренда', body: 'Срок' }, date);
 
 		expect(id).toBe('id-1');
+
 		expect(mockSchedule).toHaveBeenCalledWith({
 			content: { title: 'Аренда', body: 'Срок' },
 			trigger: { type: 'date', date, channelId: 'payments' },

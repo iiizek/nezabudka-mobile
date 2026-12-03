@@ -22,6 +22,7 @@ export function buildBackupDocument(snapshot: IPaymentSnapshot): Record<string, 
 /** Проверяет документ из облака; повреждённый возвращает как `null`, историю без платежа отбрасывает. */
 export function parseBackupDocument(raw: unknown): IPaymentSnapshot | null {
 	const result = backupSchema.safeParse(raw);
+
 	if (!result.success) return null;
 
 	const { payments, archived, history } = result.data;
@@ -38,5 +39,6 @@ export function getBackupInfo(savedAt: Date | null, raw: Record<string, unknown>
 /** Строит строку о копии на языке интерфейса: дата и время сохранения и число платежей. */
 export function formatBackupInfo(info: IBackupInfo): string {
 	const count = i18n.t('payments.count', { count: info.paymentCount });
+
 	return info.savedAt ? `${formatDateTime(info.savedAt)} · ${count}` : count;
 }

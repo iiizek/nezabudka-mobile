@@ -5,9 +5,9 @@ import { i18n } from '@/shared/i18n';
 
 import {
 	pickReceiptPhoto,
+	type ReceiptPhotoResult,
 	removeReceiptPhoto,
 	takeReceiptPhoto,
-	type ReceiptPhotoResult,
 } from './receipt-photos.actions';
 
 function reportResult(result: ReceiptPhotoResult) {
@@ -24,6 +24,7 @@ export function useReceiptPhotoActions(paymentId: string, onRemoved?: () => void
 
 	async function run(action: (id: string) => Promise<ReceiptPhotoResult>) {
 		setBusy(true);
+
 		try {
 			reportResult(await action(paymentId));
 		} finally {

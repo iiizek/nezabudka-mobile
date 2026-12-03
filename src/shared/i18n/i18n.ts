@@ -1,5 +1,5 @@
-import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { createInstance } from 'i18next';
 
 import { en } from './locales/en';
 import { ru } from './locales/ru';

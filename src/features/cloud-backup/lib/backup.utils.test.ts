@@ -13,6 +13,7 @@ const rent: Payment = {
 	remindDays: 3,
 	note: 'Договор 12',
 };
+
 const vpn: Payment = { ...rent, id: 'p2', name: 'VPN', amount: 9.99, currency: 'USD', repeat: 'year', remindDays: 0 };
 const once: Payment = { ...rent, id: 'p3', name: 'Домен', currency: 'EUR', repeat: 'once', remindDays: 7, note: '' };
 
@@ -113,6 +114,7 @@ describe('сведения о копии', () => {
 
 		expect(formatBackupInfo({ savedAt: null, paymentCount: 1 })).toBe('1 payment');
 		expect(formatBackupInfo({ savedAt: null, paymentCount: 5 })).toBe('5 payments');
+
 		expect(formatBackupInfo({ savedAt: new Date(2026, 10, 24, 14, 32), paymentCount: 2 })).toMatch(
 			/^Nov 24, 2026.*2.payments$/
 		);

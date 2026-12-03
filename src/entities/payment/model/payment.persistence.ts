@@ -1,11 +1,12 @@
 import { openDatabase } from '@/shared/db/database';
 
-import { loadPaymentSnapshot, savePaymentSnapshot, type PaymentDatabase } from '../api/payment.repository';
+import { loadPaymentSnapshot, type PaymentDatabase, savePaymentSnapshot } from '../api/payment.repository';
 import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
 import { usePaymentStore } from './payment.store';
 
 function pickSnapshot(): IPaymentSnapshot {
 	const { payments, archived, history } = usePaymentStore.getState();
+
 	return { payments, archived, history };
 }
 
@@ -16,12 +17,14 @@ export function createPaymentStorage(open: () => Promise<PaymentDatabase>) {
 
 	async function run() {
 		let db: PaymentDatabase;
+
 		try {
 			db = await open();
 			usePaymentStore.setState(await loadPaymentSnapshot(db));
 		} catch (error) {
 			// Без чтения запись выключена, иначе пустой стор затёр бы сохранённые данные.
 			console.warn('Не удалось прочитать базу платежей, работаем в памяти', error);
+
 			return;
 		}
 
@@ -30,16 +33,20 @@ export function createPaymentStorage(open: () => Promise<PaymentDatabase>) {
 
 		async function flush() {
 			if (writing) return;
+
 			writing = true;
+
 			while (pending) {
 				const snapshot = pending;
 				pending = null;
+
 				try {
 					await savePaymentSnapshot(db, snapshot);
 				} catch (error) {
 					console.warn('Не удалось записать платежи в базу', error);
 				}
 			}
+
 			writing = false;
 		}
 
@@ -51,6 +58,7 @@ export function createPaymentStorage(open: () => Promise<PaymentDatabase>) {
 			) {
 				return;
 			}
+
 			pending = pickSnapshot();
 			void flush();
 		});
@@ -59,6 +67,7 @@ export function createPaymentStorage(open: () => Promise<PaymentDatabase>) {
 	return {
 		/** Запускает чтение и запись один раз; повторный вызов возвращает тот же промис. */
 		init: () => (started ??= run()),
+
 		/** Отключает запись; нужен тестам, в приложении не вызывается. */
 		dispose: () => {
 			unsubscribe?.();

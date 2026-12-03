@@ -17,6 +17,7 @@ function getCode(error: unknown): string {
 	if (typeof error === 'object' && error !== null && 'code' in error) {
 		return String((error as { code: unknown }).code);
 	}
+
 	return '';
 }
 
@@ -30,5 +31,6 @@ export function describeCloudError(error: unknown, context: 'auth' | 'backup'): 
 	if (context === 'auth') {
 		return i18n.t(authMessages[getCode(error)] ?? 'cloud.errors.authFailed');
 	}
+
 	return i18n.t(isOfflineError(error) ? 'cloud.errors.backupOffline' : 'cloud.errors.backupFailed');
 }

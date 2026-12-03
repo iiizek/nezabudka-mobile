@@ -1,34 +1,36 @@
-import IconAlertCircle from '@tabler/icons-react-native/IconAlertCircle';
-import IconEye from '@tabler/icons-react-native/IconEye';
-import IconEyeOff from '@tabler/icons-react-native/IconEyeOff';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import IconAlertCircle from '@tabler/icons-react-native/IconAlertCircle';
+import IconEye from '@tabler/icons-react-native/IconEye';
+import IconEyeOff from '@tabler/icons-react-native/IconEyeOff';
 
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
-import { Icon } from '@/shared/ui/icons';
 import { IconButton } from '@/shared/ui/icon-button';
+import { Icon } from '@/shared/ui/icons';
 import { Island } from '@/shared/ui/island';
-import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
+import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 import { TextField } from '@/shared/ui/text-field';
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
-import { useLoginForm, type AuthMode } from '../lib/hooks/useLoginForm.hook';
+import { type AuthMode, useLoginForm } from '../lib/hooks/useLoginForm.hook';
 
 /** Форма входа и регистрации: переключатель режима, поля, ошибка сервера и кнопка отправки. */
 export function LoginForm() {
 	const theme = useTheme();
 	const styles = useStyles();
 	const { t } = useTranslation();
+	const [passwordVisible, setPasswordVisible] = useState(false);
+	const { control, setFocus, mode, setMode, pending, serverError, submit } = useLoginForm();
+
 	const modeOptions: ISegmentOption<AuthMode>[] = [
 		{ value: 'signIn', label: t('login.signIn') },
 		{ value: 'signUp', label: t('login.signUp') },
 	];
+
 	const errorText = (message: string | undefined) => (message ? t(message) : undefined);
-	const [passwordVisible, setPasswordVisible] = useState(false);
-	const { control, setFocus, mode, setMode, pending, serverError, submit } = useLoginForm();
 
 	return (
 		<KeyboardAvoidingView behavior='padding' style={styles.root}>

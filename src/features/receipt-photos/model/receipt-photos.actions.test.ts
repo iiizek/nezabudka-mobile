@@ -7,11 +7,13 @@ import { initialReceiptPhotosState, useReceiptPhotosStore } from './receipt-phot
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('expo-image-picker', () => ({
 	requestCameraPermissionsAsync: jest.fn(),
 	launchCameraAsync: jest.fn(),
 	launchImageLibraryAsync: jest.fn(),
 }));
+
 jest.mock('./receipt-photos.files', () => ({
 	deletePhotoFile: jest.fn(),
 	persistPhoto: jest.fn(),
@@ -70,6 +72,7 @@ describe('действия с фото чека', () => {
 
 	it('сбой копирования оставляет прежнее фото и даёт failed', async () => {
 		mockCamera.mockResolvedValue(picked);
+
 		mockPersist.mockImplementation(() => {
 			throw new Error('нет места');
 		});

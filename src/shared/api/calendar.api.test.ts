@@ -10,6 +10,7 @@ const mockGetEvent = jest.fn();
 const mockGetPermissions = jest.fn();
 
 jest.mock('expo', () => ({ isRunningInExpoGo: jest.fn(() => false) }));
+
 jest.mock('expo-calendar', () => ({
 	getCalendarPermissions: (...args: unknown[]) => mockGetPermissions(...args),
 	requestCalendarPermissions: jest.fn(),

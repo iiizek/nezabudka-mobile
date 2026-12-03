@@ -1,5 +1,5 @@
 import IconArrowLeft from '@tabler/icons-react-native/IconArrowLeft';
-import { router, type NativeStackNavigationOptions } from 'expo-router';
+import { type NativeStackNavigationOptions, router } from 'expo-router';
 
 import { useTranslation } from '@/shared/i18n';
 import { IconButton } from '@/shared/ui/icon-button';

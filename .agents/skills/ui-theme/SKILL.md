@@ -76,7 +76,7 @@ description: Тема и UI-кит Незабудки — токены JetBrains
 
 Кит лежит в `src/shared/ui`, по папке на компонент с `index.ts`. Сейчас в нём `Island`, `AppText`, `Button` (`variant='secondary'` — серая кнопка второго уровня рядом с основной), `IconButton`, `ScreenHeader`, `Icon`, `TextField` (с `accessory` справа от ввода и многострочным режимом), `SegmentedControl` (роли `radiogroup`/`radio`, для сокращённых вариантов задай `accessibilityLabel`) и `DateField` (системный выбор даты). Переключатель темы появляется на шаге 7. Карточка платежа `PaymentCard` и значок статуса лежат не в ките, а в слайсе `src/entities/payment`: они знают о статусе платежа. Компонент добавляется, когда он нужен экрану. Перед тем как рисовать элемент в экране, проверь, нет ли его в ките.
 
-Панель вкладок (`TabBar`) и опции шапки стека (`useStackScreenOptions`) — обвязка приложения, они лежат в `src/_app/navigation`, а не в ките.
+Корневой стек (`RootStack`), панель вкладок (`TabBar`) и опции шапки стека (`useStackScreenOptions`) — обвязка приложения, они лежат в `src/_app/navigation`, а не в ките.
 
 - В нажимаемом компоненте кита пропсы снаружи передаются в `Pressable` до `style`: `Link asChild` передаёт свой `style`, и если он идёт последним, фон кнопки пропадает.
 - Состояние для диктора задаётся через `role` и `aria-*` (`aria-selected`, `aria-label`): `accessibilityState` в веб-версии в атрибуты не превращается.

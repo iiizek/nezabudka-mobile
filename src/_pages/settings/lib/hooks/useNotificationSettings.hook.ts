@@ -22,8 +22,10 @@ export function useNotificationSettings() {
 	async function run(kind: NotificationOperation, action: () => Promise<void>) {
 		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
 		if (running.current) return;
+
 		running.current = true;
 		setOperation(kind);
+
 		try {
 			await action();
 		} catch (error) {
@@ -38,10 +40,13 @@ export function useNotificationSettings() {
 	const toggle = (enabled: boolean) => {
 		if (!enabled) {
 			disableNotifications();
+
 			return;
 		}
+
 		void run('toggle', async () => {
 			const result = await enableNotifications();
+
 			if (result === 'denied') showDenied();
 			else if (result === 'unavailable') showUnavailable();
 		});
@@ -50,6 +55,7 @@ export function useNotificationSettings() {
 	const sendTest = () =>
 		run('test', async () => {
 			const result = await sendTestNotification();
+
 			if (result === 'denied') showDenied();
 			else if (result === 'unavailable') showUnavailable();
 		});

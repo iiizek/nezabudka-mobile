@@ -50,6 +50,7 @@ describe('describeCloudError на английском', () => {
 		await i18n.changeLanguage('en');
 
 		expect(describeCloudError(err('auth/invalid-credential'), 'auth')).toBe('Wrong email or password');
+
 		expect(describeCloudError(err('cloud/timeout'), 'backup')).toBe(
 			'No connection to the cloud. Check your internet and try again'
 		);

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Alert } from 'react-native';
 
-import { deleteNoteFile, persistRecording, useVoiceNotesStore, type IVoiceNote } from '@/features/voice-notes';
+import { deleteNoteFile, type IVoiceNote, persistRecording, useVoiceNotesStore } from '@/features/voice-notes';
 import { i18n } from '@/shared/i18n';
 
 import { useVoiceRecorder } from './useVoiceRecorder.hook';
@@ -31,6 +31,7 @@ export function useVoiceNote(paymentId: string) {
 			const { notes, setNote } = useVoiceNotesStore.getState();
 			const previous = notes[paymentId];
 			setNote(paymentId, { uri: stored, durationMs: recorded.durationMs });
+
 			if (previous) deleteNoteFile(previous.uri);
 		} catch (error) {
 			console.warn('Не удалось сохранить голосовую заметку', error);
@@ -44,7 +45,9 @@ export function useVoiceNote(paymentId: string) {
 
 	async function record() {
 		if (asking.current) return;
+
 		asking.current = true;
+
 		try {
 			const replace = note
 				? await confirm(
@@ -53,6 +56,7 @@ export function useVoiceNote(paymentId: string) {
 						i18n.t('voiceNote.replace')
 					)
 				: true;
+
 			if (replace) await recorder.start();
 		} finally {
 			asking.current = false;
@@ -61,13 +65,17 @@ export function useVoiceNote(paymentId: string) {
 
 	async function remove() {
 		const current = useVoiceNotesStore.getState().notes[paymentId];
+
 		if (!current) return;
+
 		const agreed = await confirm(
 			i18n.t('voiceNote.removeTitle'),
 			i18n.t('voiceNote.removeMessage'),
 			i18n.t('common.delete')
 		);
+
 		if (!agreed) return;
+
 		deleteNoteFile(current.uri);
 		useVoiceNotesStore.getState().removeNote(paymentId);
 	}

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { i18n } from '@/shared/i18n';
 import { formatBackupInfo, restoreBackup, saveBackup, signOut } from '@/features/cloud-backup';
+import { i18n } from '@/shared/i18n';
 
 export type BackupOperation = 'save' | 'restore';
 
@@ -28,8 +28,10 @@ export function useCloudBackup() {
 	async function run(kind: BackupOperation, action: () => Promise<void>) {
 		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
 		if (running.current) return;
+
 		running.current = true;
 		setOperation(kind);
+
 		try {
 			await action();
 		} finally {
@@ -43,9 +45,12 @@ export function useCloudBackup() {
 			const result = await saveBackup(() =>
 				ask(i18n.t('cloud.saveEmptyTitle'), i18n.t('cloud.saveEmptyMessage'), i18n.t('cloud.save'))
 			);
-			if (result.kind === 'saved') Alert.alert(i18n.t('cloud.saved'), formatBackupInfo(result.info));
-			else if (result.kind === 'offline' || result.kind === 'error')
+
+			if (result.kind === 'saved') {
+				Alert.alert(i18n.t('cloud.saved'), formatBackupInfo(result.info));
+			} else if (result.kind === 'offline' || result.kind === 'error') {
 				Alert.alert(i18n.t('cloud.notSaved'), result.message);
+			}
 		});
 
 	const restore = () =>
@@ -57,16 +62,21 @@ export function useCloudBackup() {
 					i18n.t('cloud.restore')
 				)
 			);
-			if (result.kind === 'restored') Alert.alert(i18n.t('cloud.restored'), i18n.t('cloud.restoredMessage'));
-			else if (result.kind === 'none')
+
+			if (result.kind === 'restored') {
+				Alert.alert(i18n.t('cloud.restored'), i18n.t('cloud.restoredMessage'));
+			} else if (result.kind === 'none') {
 				Alert.alert(i18n.t('cloud.noBackupTitle'), i18n.t('cloud.noBackupMessage'));
-			else if (result.kind === 'corrupt') Alert.alert(i18n.t('cloud.notRestored'), i18n.t('cloud.corrupt'));
-			else if (result.kind === 'offline' || result.kind === 'error')
+			} else if (result.kind === 'corrupt') {
+				Alert.alert(i18n.t('cloud.notRestored'), i18n.t('cloud.corrupt'));
+			} else if (result.kind === 'offline' || result.kind === 'error') {
 				Alert.alert(i18n.t('cloud.notRestored'), result.message);
+			}
 		});
 
 	const logOut = async () => {
 		const result = await signOut();
+
 		if (!result.ok) Alert.alert(i18n.t('cloud.logOutFailed'), result.message);
 	};
 

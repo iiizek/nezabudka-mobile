@@ -1,11 +1,11 @@
-import { initialPaymentState, usePaymentStore, type Payment } from '@/entities/payment';
+import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
 import {
 	createEvent,
 	deleteEvent,
 	isCalendarAvailable,
+	type IWritableCalendar,
 	listWritableCalendars,
 	requestCalendarAccess,
-	type IWritableCalendar,
 } from '@/shared/api/calendar.api';
 
 import { getEventSignature } from '../lib/calendar-sync.utils';
@@ -15,6 +15,7 @@ import { initialCalendarSyncState, useCalendarSyncStore } from './calendar-sync.
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('@/shared/api/calendar.api', () => ({
 	isCalendarAvailable: jest.fn(),
 	requestCalendarAccess: jest.fn(),
@@ -37,6 +38,7 @@ const google: IWritableCalendar = {
 	isPrimary: true,
 	isLocalAccount: false,
 };
+
 const local: IWritableCalendar = { ...google, id: 'local', title: 'Телефон', isPrimary: false, isLocalAccount: true };
 
 function payment(id: string, overrides: Partial<Payment> = {}): Payment {
@@ -77,10 +79,12 @@ describe('addAllEvents', () => {
 		expect(result).toEqual({ kind: 'added', added: 2, failed: 0 });
 		expect(mockCreate).toHaveBeenCalledTimes(2);
 		expect(mockCreate).toHaveBeenCalledWith('google', expect.objectContaining({ title: 'Платёж a', allDay: true }));
+
 		expect(useCalendarSyncStore.getState()).toMatchObject({
 			calendarId: 'google',
 			calendarTitle: 'anton@gmail.com',
 		});
+
 		expect(Object.keys(useCalendarSyncStore.getState().events)).toEqual(['a', 'b']);
 		expect(useCalendarSyncStore.getState().events.a.signature).toBe(getEventSignature(payment('a')));
 	});

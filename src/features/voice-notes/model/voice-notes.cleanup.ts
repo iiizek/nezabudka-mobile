@@ -20,18 +20,21 @@ let startToken = 0;
 /** Удаляет заметки платежей, которые исчезли совсем; повторный вызов ничего не делает. */
 export function startVoiceNotesCleanup() {
 	if (stopWatching) return;
+
 	startToken += 1;
 	const token = startToken;
 	stopWatching = () => undefined;
 
 	void waitForVoiceNotesHydration().then(() => {
 		if (token !== startToken) return;
+
 		// Подписка берёт текущие списки как исходные: загрузка из базы при запуске идёт до неё и ничего не удаляет.
 		let prevPayments = usePaymentStore.getState().payments;
 		let prevArchived = usePaymentStore.getState().archived;
 
 		stopWatching = usePaymentStore.subscribe((state) => {
 			if (state.payments === prevPayments && state.archived === prevArchived) return;
+
 			prevPayments = state.payments;
 			prevArchived = state.archived;
 			removeOrphans();

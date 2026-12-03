@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { isAppLanguage, type AppLanguage } from '@/shared/i18n';
+import { type AppLanguage, isAppLanguage } from '@/shared/i18n';
 import { safeStorage } from '@/shared/lib/safe-storage';
 
-import { themeModes, type ThemeMode } from './settings.types';
+import { type ThemeMode, themeModes } from './settings.types';
 
 interface ISettingsState {
 	themeMode: ThemeMode;
@@ -35,6 +35,7 @@ export const useSettingsStore = create<ISettingsState & ISettingsActions>()(
 	persist(
 		(set) => ({
 			...initialSettingsState,
+
 			setThemeMode: (mode) => set({ themeMode: mode }),
 			setLanguage: (language) => set({ language }),
 			setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
@@ -50,6 +51,7 @@ export const useSettingsStore = create<ISettingsState & ISettingsActions>()(
 			}),
 			merge: (persisted, current) => {
 				const saved = persisted as Partial<ISettingsState> | undefined;
+
 				return {
 					...current,
 					themeMode: isThemeMode(saved?.themeMode) ? saved.themeMode : current.themeMode,

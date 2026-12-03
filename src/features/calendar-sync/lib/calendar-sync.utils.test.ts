@@ -47,6 +47,7 @@ describe('buildEventDetails', () => {
 		expect(buildEventDetails({ ...rent, due: '2026-12-31' }, format).endDate.toISOString()).toBe(
 			'2027-01-01T00:00:00.000Z'
 		);
+
 		expect(buildEventDetails({ ...rent, due: '2026-02-28' }, format).endDate.toISOString()).toBe(
 			'2026-03-01T00:00:00.000Z'
 		);
@@ -119,6 +120,7 @@ describe('planEventChanges', () => {
 
 	it('при чтении базы обновляет только разошедшиеся события', () => {
 		expect(planEventChanges([], [rent], events)).toEqual([]);
+
 		expect(planEventChanges([], [{ ...rent, name: 'Офис' }], events)).toEqual([
 			{ kind: 'update', paymentId: 'p1' },
 		]);
@@ -132,6 +134,7 @@ describe('planEventChanges', () => {
 describe('countCalendarEvents', () => {
 	it('считает только активные платежи, связи архивных не входят', () => {
 		const other = { ...rent, id: 'p2' };
+
 		const events = {
 			p1: { eventId: 'e1', signature: '' },
 			archived: { eventId: 'e9', signature: '' },

@@ -17,11 +17,13 @@ export interface IRatesLoaderDeps {
 export async function resolveRates({ fetchRates, readCache, writeCache }: IRatesLoaderDeps): Promise<IRatesResult> {
 	try {
 		const rates = await fetchRates();
+
 		try {
 			await writeCache(rates);
 		} catch (error) {
 			console.warn('Не удалось сохранить курсы ЦБ', error);
 		}
+
 		return { rates, source: 'network' };
 	} catch (error) {
 		console.warn('Не удалось получить курсы ЦБ', error);
@@ -29,6 +31,7 @@ export async function resolveRates({ fetchRates, readCache, writeCache }: IRates
 
 	try {
 		const cached = await readCache();
+
 		if (cached) return { rates: cached, source: 'cache' };
 	} catch (error) {
 		console.warn('Не удалось прочитать сохранённые курсы ЦБ', error);

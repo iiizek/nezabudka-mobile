@@ -17,6 +17,7 @@ interface IRateLineProps {
 export function RateLine({ code, rate, note }: IRateLineProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	useTranslation();
 

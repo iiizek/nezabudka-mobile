@@ -1,6 +1,6 @@
-import { Link, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { type Href, Link } from 'expo-router';
 
 import { AppText } from '../app-text';
 import { Button } from '../button';

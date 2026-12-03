@@ -17,6 +17,7 @@ interface IPaymentCardAppearProps {
 export function PaymentCardAppear({ index, active, children }: IPaymentCardAppearProps) {
 	const theme = useTheme();
 	const reducedMotion = useReducedMotion();
+
 	const entering =
 		active && !reducedMotion
 			? FadeInDown.duration(theme.duration.base).delay(Math.min(index, MAX_STAGGER_INDEX) * STAGGER_MS)

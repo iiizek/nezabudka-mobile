@@ -12,6 +12,7 @@ const valid = {
 
 function errorsFor(overrides: Record<string, unknown>) {
 	const result = paymentFormSchema.safeParse({ ...valid, ...overrides });
+
 	return result.success ? {} : result.error.flatten().fieldErrors;
 }
 

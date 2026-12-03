@@ -1,5 +1,4 @@
 import type { Payment } from '@/entities/payment';
-
 import type { ICbrRates } from '@/shared/api/rates.api';
 import { i18n } from '@/shared/i18n';
 
@@ -9,9 +8,9 @@ import {
 	convertToRub,
 	formatConversion,
 	formatMonthShort,
+	formatRate,
 	formatRateDate,
 	formatRateDelta,
-	formatRate,
 	formatRateNote,
 } from './totals.utils';
 
@@ -88,6 +87,7 @@ describe('convertToRub', () => {
 
 describe('buildForecastTotals', () => {
 	const today = new Date('2026-11-24T10:00:00');
+
 	const amountsOf = (payments: Payment[]) =>
 		buildForecastTotals(payments, today).map((month) => month.find((item) => item.currency === 'RUB')?.amount ?? 0);
 

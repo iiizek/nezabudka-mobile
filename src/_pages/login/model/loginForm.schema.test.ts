@@ -2,7 +2,9 @@ import { loginFormSchema } from './loginForm.schema';
 
 function errors(values: { email: string; password: string }) {
 	const result = loginFormSchema.safeParse(values);
+
 	if (result.success) return {};
+
 	return Object.fromEntries(
 		Object.entries(result.error.formErrors.fieldErrors).map(([field, messages]) => [field, messages?.[0]])
 	);

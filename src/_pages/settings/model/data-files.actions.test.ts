@@ -1,4 +1,4 @@
-import { initialPaymentState, usePaymentStore, type IPaymentSnapshot, type Payment } from '@/entities/payment';
+import { initialPaymentState, type IPaymentSnapshot, type Payment, usePaymentStore } from '@/entities/payment';
 import { pickTextFile, shareTextFile } from '@/shared/api/files.api';
 
 import { buildBackupText } from '../lib/data-files.utils';
@@ -23,6 +23,7 @@ const rent: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const coffee: Payment = { ...rent, id: 'p2', name: 'Кофе' };
 
 const fileSnapshot: IPaymentSnapshot = {

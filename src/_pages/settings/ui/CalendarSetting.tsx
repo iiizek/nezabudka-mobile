@@ -1,10 +1,10 @@
-import IconCircleCheck from '@tabler/icons-react-native/IconCircleCheck';
 import { View } from 'react-native';
+import IconCircleCheck from '@tabler/icons-react-native/IconCircleCheck';
 
-import { usePaymentStore } from '@/entities/payment';
 import { countCalendarEvents, useCalendarSyncStore } from '@/features/calendar-sync';
+import { usePaymentStore } from '@/entities/payment';
 import { isCalendarAvailable } from '@/shared/api/calendar.api';
-import { useTranslation } from '@/shared/i18n';
+import { type TFunction, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icons';
@@ -13,6 +13,14 @@ import { createStyles, useTheme } from '@/shared/ui/theme';
 
 import { useCalendarSync } from '../lib/hooks/useCalendarSync.hook';
 import { CalendarList } from './CalendarList';
+
+function getCaption(t: TFunction, available: boolean, calendarTitle: string | null): string {
+	if (!available) return t('calendar.unavailable');
+
+	if (calendarTitle) return t('calendar.selected', { title: calendarTitle });
+
+	return t('calendar.defaultHint');
+}
 
 /** Остров «Google Календарь»: счётчик событий, выбор календаря, «Добавить все» и «Убрать события». */
 export function CalendarSetting() {
@@ -26,11 +34,6 @@ export function CalendarSetting() {
 	const available = isCalendarAvailable();
 	const busy = operation !== null;
 	const { linked, total } = countCalendarEvents(payments, events);
-	const caption = !available
-		? t('calendar.unavailable')
-		: calendarTitle
-			? t('calendar.selected', { title: calendarTitle })
-			: t('calendar.defaultHint');
 
 	return (
 		<Island accessibilityLabel={t('calendar.a11y')}>
@@ -42,7 +45,7 @@ export function CalendarSetting() {
 				<AppText variant='cardTitle'>{t('calendar.count', { count: total, linked, total })}</AppText>
 			</View>
 			<AppText variant='caption' color='ink3'>
-				{caption}
+				{getCaption(t, available, calendarTitle)}
 			</AppText>
 			{available && (
 				<>

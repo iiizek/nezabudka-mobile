@@ -1,9 +1,8 @@
+import { View } from 'react-native';
 import IconAlertCircleFilled from '@tabler/icons-react-native/IconAlertCircleFilled';
 import { LinearGradient } from 'expo-linear-gradient';
-import { View } from 'react-native';
 
 import type { ICurrencyTotal, IMonthTotals } from '@/entities/payment';
-
 import { formatMoney, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Icon } from '@/shared/ui/icons';
@@ -20,9 +19,11 @@ interface IMonthSummaryProps {
 export function MonthSummary({ totals, overdue }: IMonthSummaryProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const { t } = useTranslation();
 	const styles = useStyles();
 	const theme = useTheme();
+
 	const overdueText = t('payments.summary.overdue', {
 		sums: overdue.map(({ currency, amount }) => formatMoney(amount, currency)).join(', '),
 	});

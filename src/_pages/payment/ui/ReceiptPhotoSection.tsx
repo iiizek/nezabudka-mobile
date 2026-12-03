@@ -1,6 +1,6 @@
+import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
 import { useReceiptPhotoActions, useReceiptPhotosStore } from '@/features/receipt-photos';
 import { useTranslation } from '@/shared/i18n';

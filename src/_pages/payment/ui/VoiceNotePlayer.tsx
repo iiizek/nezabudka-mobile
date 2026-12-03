@@ -1,7 +1,7 @@
+import { View } from 'react-native';
 import IconPlayerPause from '@tabler/icons-react-native/IconPlayerPause';
 import IconPlayerPlay from '@tabler/icons-react-native/IconPlayerPlay';
 import IconX from '@tabler/icons-react-native/IconX';
-import { View } from 'react-native';
 
 import { formatDuration, type IVoiceNote } from '@/features/voice-notes';
 import { useTranslation } from '@/shared/i18n';

@@ -23,7 +23,9 @@ export function getPaymentStatus(due: Date, today: Date): IPaymentStatus {
 	const days = toDayNumber(due) - toDayNumber(today);
 
 	if (days < 0) return { kind: 'overdue', days };
+
 	if (days <= SOON_DAYS) return { kind: 'soon', days };
+
 	return { kind: 'later', days };
 }
 

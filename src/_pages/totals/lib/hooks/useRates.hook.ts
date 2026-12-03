@@ -1,11 +1,11 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 
 import { fetchCbrRates, type ICbrRates } from '@/shared/api/rates.api';
 import { openDatabase } from '@/shared/db/database';
 
 import { loadRates, saveRates } from '../../api/rates.repository';
-import { resolveRates, type IRatesResult } from '../../model/rates.loader';
+import { type IRatesResult, resolveRates } from '../../model/rates.loader';
 
 const deps = {
 	fetchRates: fetchCbrRates,
@@ -22,6 +22,7 @@ export function useRates() {
 
 	useEffect(() => {
 		alive.current = true;
+
 		return () => {
 			alive.current = false;
 		};
@@ -29,13 +30,17 @@ export function useRates() {
 
 	const refresh = useCallback(async () => {
 		if (busy.current) return;
+
 		busy.current = true;
 		setLoading(true);
+
 		try {
 			const next = await resolveRates(deps);
+
 			if (alive.current) setResult(next);
 		} finally {
 			busy.current = false;
+
 			if (alive.current) setLoading(false);
 		}
 	}, []);

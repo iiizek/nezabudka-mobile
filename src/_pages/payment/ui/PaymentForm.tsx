@@ -2,12 +2,11 @@ import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import type { Currency, Payment, PaymentRepeat, RemindDays } from '@/entities/payment';
-
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui/button';
 import { DateField } from '@/shared/ui/date-field';
 import { Island } from '@/shared/ui/island';
-import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
+import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 import { TextField } from '@/shared/ui/text-field';
 import { createStyles } from '@/shared/ui/theme';
 
@@ -32,12 +31,14 @@ export function PaymentForm({ payment }: IPaymentFormProps) {
 		{ value: 'USD', label: '$', accessibilityLabel: t('payment.usd') },
 		{ value: 'EUR', label: '€', accessibilityLabel: t('payment.eur') },
 	];
+
 	const repeatOptions: ISegmentOption<PaymentRepeat>[] = [
 		{ value: 'once', label: t('payment.repeatOnce') },
 		{ value: 'week', label: t('payment.repeatWeek') },
 		{ value: 'month', label: t('payment.repeatMonth') },
 		{ value: 'year', label: t('payment.repeatYear') },
 	];
+
 	const remindOptions: ISegmentOption<RemindDays>[] = [
 		{ value: 0, label: t('payment.remindDue') },
 		{ value: 1, label: t('payment.remindDay') },

@@ -19,6 +19,7 @@ const CODES = ['USD', 'EUR'] as const;
 export function RatesCard({ result }: IRatesCardProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const rates = result?.rates ?? null;

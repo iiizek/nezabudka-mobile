@@ -1,5 +1,5 @@
 import { i18n } from './i18n';
-import { localeTags, type AppLanguage } from './languages';
+import { type AppLanguage, localeTags } from './languages';
 
 const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
 
@@ -17,6 +17,7 @@ function getNumberFormat(options: Intl.NumberFormatOptions) {
 		format = new Intl.NumberFormat(tag, options);
 		cache.set(key, format);
 	}
+
 	return format as Intl.NumberFormat;
 }
 
@@ -29,12 +30,14 @@ function getDateFormat(options: Intl.DateTimeFormatOptions) {
 		format = new Intl.DateTimeFormat(tag, options);
 		cache.set(key, format);
 	}
+
 	return format as Intl.DateTimeFormat;
 }
 
 /** Форматирует сумму как деньги в валюте; `whole` убирает копейки. */
 export function formatMoney(amount: number, currency: string, whole = false): string {
 	const digits = whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+
 	return getNumberFormat({ style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...digits }).format(amount);
 }
 

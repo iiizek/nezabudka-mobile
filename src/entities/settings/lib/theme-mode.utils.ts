@@ -7,5 +7,6 @@ export function resolveScheme(mode: ThemeMode, systemScheme: ColorSchemeName | n
 	if (mode === 'auto') {
 		return systemScheme === 'dark' ? 'dark' : 'light';
 	}
+
 	return mode;
 }

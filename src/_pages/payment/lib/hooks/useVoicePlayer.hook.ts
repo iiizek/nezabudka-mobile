@@ -1,5 +1,5 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
 import type { IVoiceNote } from '@/features/voice-notes';
 
@@ -13,11 +13,15 @@ export function useVoicePlayer(note: IVoiceNote) {
 		try {
 			if (status.playing) {
 				player.pause();
+
 				return;
 			}
+
 			await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
 			const atEnd = status.duration > 0 && status.currentTime >= status.duration - 0.1;
+
 			if (atEnd) await player.seekTo(0);
+
 			player.play();
 			setFailed(false);
 		} catch (error) {
@@ -27,6 +31,7 @@ export function useVoicePlayer(note: IVoiceNote) {
 	}
 
 	const positionMs = Math.min(Math.round(status.currentTime * 1000), note.durationMs);
+
 	return {
 		playing: status.playing,
 		positionMs,

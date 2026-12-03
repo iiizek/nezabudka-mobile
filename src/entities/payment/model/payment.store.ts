@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
+import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
 import { shiftDueByPeriod, toDayString } from '../lib/payment-dates.utils';
 import { createDemoPayments } from '../lib/payment-demo.utils';
-import type { IPaymentSnapshot } from '../lib/payment.rows.utils';
 import type { IPaymentHistoryEntry, Payment, PaymentValues } from './payment.types';
 
 interface IPaymentState {
@@ -40,24 +40,32 @@ let idCounter = 0;
 
 function createId() {
 	idCounter += 1;
+
 	return `${Date.now().toString(36)}-${idCounter}`;
 }
 
 export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, get) => ({
 	...initialPaymentState,
+
 	addPayment: (values) => {
 		const id = createId();
 		set((state) => ({ payments: [...state.payments, { id, ...values }] }));
+
 		return id;
 	},
+
 	updatePayment: (id, values) =>
 		set((state) => ({
 			payments: state.payments.map((payment) => (payment.id === id ? { id, ...values } : payment)),
 		})),
+
 	loadDemoPayments: () => set({ payments: createDemoPayments(new Date()), history: [], archived: [] }),
+
 	restoreSnapshot: ({ payments, archived, history }) => set({ payments, archived, history }),
+
 	markPaid: (id, today) => {
 		const payment = get().payments.find((item) => item.id === id);
+
 		if (!payment) return null;
 
 		const entry: IPaymentHistoryEntry = {
@@ -82,8 +90,10 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 
 		return entry.id;
 	},
+
 	undoPaid: (entryId) => {
 		const entry = get().history.find((item) => item.id === entryId);
+
 		if (!entry) return;
 
 		set((state) => {
@@ -105,6 +115,7 @@ export const usePaymentStore = create<IPaymentState & IPaymentActions>()((set, g
 			};
 		});
 	},
+
 	deletePayment: (id) =>
 		set((state) => ({
 			payments: state.payments.filter((item) => item.id !== id),

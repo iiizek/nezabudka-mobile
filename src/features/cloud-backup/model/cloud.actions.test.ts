@@ -53,10 +53,12 @@ describe('saveBackup', () => {
 		const result = await saveBackup(yes);
 
 		expect(result.kind).toBe('saved');
+
 		expect(mockWrite).toHaveBeenCalledWith(
 			'u1',
 			buildBackupDocument({ payments: demo, archived: [], history: [] })
 		);
+
 		expect(useCloudStore.getState().backup).toMatchObject({ state: 'ready', paymentCount: demo.length });
 	});
 
@@ -157,6 +159,7 @@ describe('restoreBackup', () => {
 			savedAt: null,
 			data: { ...cloudDocument, payments: [{ ...demo[0], currency: 'GBP' }] },
 		});
+
 		const confirm = jest.fn(yes);
 
 		const result = await restoreBackup(confirm);

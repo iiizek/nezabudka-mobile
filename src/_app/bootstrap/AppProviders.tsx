@@ -1,3 +1,6 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { StyleSheet, useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Exo2_700Bold } from '@expo-google-fonts/exo-2/700Bold';
 import { Exo2_800ExtraBold } from '@expo-google-fonts/exo-2/800ExtraBold';
 import { Exo2_900Black } from '@expo-google-fonts/exo-2/900Black';
@@ -10,21 +13,18 @@ import { useLocales } from 'expo-localization';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { initPaymentStorage } from '@/entities/payment';
-import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { startCalendarSync } from '@/features/calendar-sync';
 import { startCloudSession } from '@/features/cloud-backup';
 import { startPaymentNotifications } from '@/features/payment-notifications';
 import { startReceiptPhotosCleanup } from '@/features/receipt-photos';
 import { startVoiceNotesCleanup } from '@/features/voice-notes';
+import { initPaymentStorage } from '@/entities/payment';
+import { resolveLanguage, resolveScheme, useSettingsHydrated, useSettingsStore } from '@/entities/settings';
 import { i18n } from '@/shared/i18n';
 import { darkTheme, fontFamily, lightTheme, ThemeContext } from '@/shared/ui/theme';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
 const fonts = {
 	[fontFamily.exo700]: Exo2_700Bold,
@@ -59,6 +59,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		// Язык применяется только после чтения настроек, чтобы первый кадр сразу был на нужном языке.
 		if (!settingsReady) return;
+
 		void i18n.changeLanguage(language).finally(() => setLanguageReady(true));
 	}, [settingsReady, language]);
 
@@ -94,6 +95,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 	}
 
 	const theme = resolveScheme(themeMode, systemScheme) === 'dark' ? darkTheme : lightTheme;
+
 	const navigationTheme = {
 		...DefaultTheme,
 		dark: theme.scheme === 'dark',

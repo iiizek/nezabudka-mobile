@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
-import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { type ImageStyle, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { lightTheme, type Theme } from './tokens';
 
@@ -17,6 +17,7 @@ export function useTheme(): Theme {
 export function createStyles<T extends NamedStyles>(factory: (theme: Theme) => T) {
 	return function useStyles(): Readonly<T> {
 		const theme = useTheme();
+
 		return useMemo(() => StyleSheet.create(factory(theme)), [theme]);
 	};
 }

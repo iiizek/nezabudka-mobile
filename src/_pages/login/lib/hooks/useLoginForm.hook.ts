@@ -1,11 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { router } from 'expo-router';
 
 import { signIn, signUp } from '@/features/cloud-backup';
 
-import { loginFormSchema, type LoginFormInput, type LoginFormValues } from '../../model/loginForm.schema';
+import { type LoginFormInput, loginFormSchema, type LoginFormValues } from '../../model/loginForm.schema';
 
 export type AuthMode = 'signIn' | 'signUp';
 
@@ -15,6 +15,7 @@ export function useLoginForm() {
 	const [mode, setMode] = useState<AuthMode>('signIn');
 	const [pending, setPending] = useState(false);
 	const [serverError, setServerError] = useState<string | null>(null);
+
 	const form = useForm<LoginFormInput, unknown, LoginFormValues>({
 		resolver: zodResolver(loginFormSchema),
 		defaultValues: { email: '', password: '' },
@@ -25,6 +26,7 @@ export function useLoginForm() {
 	async function send({ email, password }: LoginFormValues) {
 		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
 		if (sending.current) return;
+
 		sending.current = true;
 		setPending(true);
 		setServerError(null);
@@ -33,6 +35,7 @@ export function useLoginForm() {
 
 		sending.current = false;
 		setPending(false);
+
 		if (result.ok) router.back();
 		else setServerError(result.message);
 	}

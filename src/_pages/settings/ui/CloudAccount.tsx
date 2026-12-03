@@ -1,7 +1,7 @@
-import IconLogout from '@tabler/icons-react-native/IconLogout';
 import { View } from 'react-native';
+import IconLogout from '@tabler/icons-react-native/IconLogout';
 
-import { formatBackupInfo, useCloudStore, type BackupStatus } from '@/features/cloud-backup';
+import { type BackupStatus, formatBackupInfo, useCloudStore } from '@/features/cloud-backup';
 import { i18n, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
@@ -27,6 +27,7 @@ function describeBackup(backup: BackupStatus): string {
 export function CloudAccount() {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const email = useCloudStore((s) => s.email);

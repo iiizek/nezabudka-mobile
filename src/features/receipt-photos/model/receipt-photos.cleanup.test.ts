@@ -1,4 +1,4 @@
-import { initialPaymentState, usePaymentStore, type Payment } from '@/entities/payment';
+import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
 
 import { startReceiptPhotosCleanup, stopReceiptPhotosCleanup } from './receipt-photos.cleanup';
 import { deletePhotoFile } from './receipt-photos.files';
@@ -7,6 +7,7 @@ import { initialReceiptPhotosState, useReceiptPhotosStore } from './receipt-phot
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('./receipt-photos.files', () => ({
 	deletePhotoFile: jest.fn(),
 	persistPhoto: jest.fn(),
@@ -24,6 +25,7 @@ const monthly: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const once: Payment = { ...monthly, id: 'p2', name: 'Налог', repeat: 'once' };
 
 const photo = (id: string) => ({ uri: `file:///${id}.jpg`, addedAt: 1000 });
@@ -37,6 +39,7 @@ beforeEach(() => {
 	stopReceiptPhotosCleanup();
 	mockDeleteFile.mockReset();
 	usePaymentStore.setState({ ...initialPaymentState, payments: [monthly, once] });
+
 	useReceiptPhotosStore.setState({
 		...initialReceiptPhotosState,
 		photos: { p1: photo('p1'), p2: photo('p2') },

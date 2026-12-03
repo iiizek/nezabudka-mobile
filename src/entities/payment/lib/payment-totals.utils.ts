@@ -18,10 +18,12 @@ const CURRENCY_ORDER: Currency[] = ['RUB', 'USD', 'EUR'];
 export function sumByCurrency(payments: Payment[]): ICurrencyTotal[] {
 	return CURRENCY_ORDER.flatMap((currency) => {
 		const items = payments.filter((payment) => payment.currency === currency);
+
 		if (items.length === 0) return [];
 
 		// Копейки складываем целыми числами, чтобы 0,1 + 0,2 дало ровно 0,3
 		const cents = items.reduce((sum, payment) => sum + Math.round(payment.amount * 100), 0);
+
 		return [{ currency, amount: cents / 100 }];
 	});
 }

@@ -6,6 +6,7 @@ const keys = [
 	'EXPO_PUBLIC_FIREBASE_PROJECT_ID',
 	'EXPO_PUBLIC_FIREBASE_APP_ID',
 ] as const;
+
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
 
 afterEach(() => {
@@ -13,6 +14,7 @@ afterEach(() => {
 		if (saved[key] === undefined) delete process.env[key];
 		else process.env[key] = saved[key];
 	}
+
 	jest.useRealTimers();
 });
 
@@ -25,6 +27,7 @@ describe('isCloudConfigured', () => {
 
 	it('возвращает false, если не хватает одного ключа', () => {
 		for (const key of keys) process.env[key] = 'x';
+
 		process.env.EXPO_PUBLIC_FIREBASE_APP_ID = '  ';
 
 		expect(isCloudConfigured()).toBe(false);

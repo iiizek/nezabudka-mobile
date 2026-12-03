@@ -1,10 +1,10 @@
 import { View } from 'react-native';
 
-import { useSettingsStore, type ThemeMode } from '@/entities/settings';
+import { type ThemeMode, useSettingsStore } from '@/entities/settings';
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';
-import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
+import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 import { createStyles } from '@/shared/ui/theme';
 
 import { LanguageSetting } from './LanguageSetting';
@@ -14,6 +14,7 @@ export function ThemeModeSetting() {
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const themeMode = useSettingsStore((s) => s.themeMode);
+
 	const options: ISegmentOption<ThemeMode>[] = [
 		{ value: 'auto', label: t('settings.themeAuto') },
 		{ value: 'light', label: t('settings.themeLight') },

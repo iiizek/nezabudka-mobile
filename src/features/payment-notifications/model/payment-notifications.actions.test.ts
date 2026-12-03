@@ -6,6 +6,7 @@ import { disableNotifications, enableNotifications, sendTestNotification } from 
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('@/shared/api/notifications.api', () => ({
 	isNotificationsAvailable: jest.fn(),
 	getNotificationAccess: jest.fn(),

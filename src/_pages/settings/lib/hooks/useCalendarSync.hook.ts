@@ -53,8 +53,10 @@ export function useCalendarSync() {
 	async function run(kind: CalendarOperation, action: () => Promise<void>) {
 		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
 		if (running.current) return;
+
 		running.current = true;
 		setOperation(kind);
+
 		try {
 			await action();
 		} catch (error) {
@@ -69,44 +71,59 @@ export function useCalendarSync() {
 	const addAll = () =>
 		run('add', async () => {
 			const result = await addAllEvents();
-			if (result.kind === 'denied') showDenied();
-			else if (result.kind === 'noCalendars') showNoCalendars();
-			else if (result.kind === 'empty')
+
+			if (result.kind === 'denied') {
+				showDenied();
+			} else if (result.kind === 'noCalendars') {
+				showNoCalendars();
+			} else if (result.kind === 'empty') {
 				Alert.alert(i18n.t('calendar.emptyTitle'), i18n.t('calendar.emptyMessage'));
-			else if (result.kind === 'allLinked')
+			} else if (result.kind === 'allLinked') {
 				Alert.alert(i18n.t('calendar.allLinkedTitle'), i18n.t('calendar.allLinkedMessage'));
-			else if (result.kind === 'added' && result.failed > 0) showPartial(result.added, result.failed);
-			else if (result.kind === 'added')
+			} else if (result.kind === 'added' && result.failed > 0) {
+				showPartial(result.added, result.failed);
+			} else if (result.kind === 'added') {
 				Alert.alert(i18n.t('calendar.addedTitle'), i18n.t('calendar.addedMessage', { count: result.added }));
+			}
 		});
 
 	const removeAll = () =>
 		run('remove', async () => {
 			const count = Object.keys(useCalendarSyncStore.getState().events).length;
+
 			if (count === 0) {
 				Alert.alert(i18n.t('calendar.noEventsTitle'), i18n.t('calendar.noEventsMessage'));
+
 				return;
 			}
+
 			if (!(await confirmRemove(count))) return;
 
 			const result = await removeAllEvents();
-			if (result.kind === 'denied') showDenied();
-			else if (result.kind === 'removed' && result.failed > 0) showPartial(result.removed, result.failed);
-			else if (result.kind === 'removed')
+
+			if (result.kind === 'denied') {
+				showDenied();
+			} else if (result.kind === 'removed' && result.failed > 0) {
+				showPartial(result.removed, result.failed);
+			} else if (result.kind === 'removed') {
 				Alert.alert(
 					i18n.t('calendar.removedTitle'),
 					i18n.t('calendar.removedMessage', { count: result.removed })
 				);
+			}
 		});
 
 	/** Раскрывает список календарей для записи или скрывает его, если он уже открыт. */
 	const toggleList = () => {
 		if (list) {
 			setList(null);
+
 			return;
 		}
+
 		void run('calendars', async () => {
 			const result = await loadCalendars();
+
 			if (result.kind === 'denied') showDenied();
 			else if (result.kind === 'ok' && result.calendars.length === 0) showNoCalendars();
 			else if (result.kind === 'ok') setList({ calendars: result.calendars, selectedId: result.selectedId });

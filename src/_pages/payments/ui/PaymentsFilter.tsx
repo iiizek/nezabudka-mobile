@@ -1,5 +1,5 @@
 import { useTranslation } from '@/shared/i18n';
-import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
+import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 
 import type { PaymentFilter } from '../lib/payments.utils';
 
@@ -14,11 +14,13 @@ const LABEL_KEYS: Record<PaymentFilter, string> = {
 	soon: 'payments.filterSoon',
 	overdue: 'payments.filterOverdue',
 };
+
 const ORDER: PaymentFilter[] = ['all', 'soon', 'overdue'];
 
 /** Фильтр «Все / Скоро / Просрочено» с числом платежей в подписи каждого варианта. */
 export function PaymentsFilter({ value, onChange, counts }: IPaymentsFilterProps) {
 	const { t } = useTranslation();
+
 	const options: ISegmentOption<PaymentFilter>[] = ORDER.map((filter) => ({
 		value: filter,
 		label: `${t(LABEL_KEYS[filter])} ${counts[filter]}`,

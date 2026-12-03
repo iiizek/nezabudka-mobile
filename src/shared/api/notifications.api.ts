@@ -20,13 +20,17 @@ let channelReady: Promise<unknown> = Promise.resolve();
 // без канала на Android 13+ не появится системный запрос разрешения.
 function loadModule(): NotificationsModule | null {
 	if (notificationsModule !== undefined) return notificationsModule;
+
 	try {
 		if (Platform.OS === 'web') {
 			notificationsModule = null;
+
 			return null;
 		}
+
 		// eslint-disable-next-line @typescript-eslint/no-require-imports
 		const loaded = require('expo-notifications') as NotificationsModule;
+
 		loaded.setNotificationHandler({
 			handleNotification: async () => ({
 				shouldShowBanner: true,
@@ -35,6 +39,7 @@ function loadModule(): NotificationsModule | null {
 				shouldSetBadge: false,
 			}),
 		});
+
 		if (Platform.OS === 'android') {
 			channelReady = loaded
 				.setNotificationChannelAsync(channelId, {
@@ -43,16 +48,20 @@ function loadModule(): NotificationsModule | null {
 				})
 				.catch(() => undefined);
 		}
+
 		notificationsModule = loaded;
 	} catch {
 		notificationsModule = null;
 	}
+
 	return notificationsModule;
 }
 
 function requireModule(): NotificationsModule {
 	const notifications = loadModule();
+
 	if (!notifications) throw new Error('Модуль уведомлений недоступен в этой сборке');
+
 	return notifications;
 }
 
@@ -65,6 +74,7 @@ export function isNotificationsAvailable(): boolean {
 export async function getNotificationAccess(): Promise<boolean> {
 	const notifications = requireModule();
 	await channelReady;
+
 	return (await notifications.getPermissionsAsync()).granted;
 }
 
@@ -72,7 +82,9 @@ export async function getNotificationAccess(): Promise<boolean> {
 export async function requestNotificationAccess(): Promise<boolean> {
 	const notifications = requireModule();
 	await channelReady;
+
 	if ((await notifications.getPermissionsAsync()).granted) return true;
+
 	return (await notifications.requestPermissionsAsync()).granted;
 }
 
@@ -80,6 +92,7 @@ export async function requestNotificationAccess(): Promise<boolean> {
 export async function scheduleAt(content: INotificationContent, date: Date): Promise<string> {
 	const notifications = requireModule();
 	await channelReady;
+
 	return notifications.scheduleNotificationAsync({
 		content,
 		trigger: { type: notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
@@ -95,6 +108,7 @@ export async function cancelAll(): Promise<void> {
 export async function showNow(content: INotificationContent): Promise<void> {
 	const notifications = requireModule();
 	await channelReady;
+
 	await notifications.scheduleNotificationAsync({
 		content,
 		trigger: { type: notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId },

@@ -34,6 +34,7 @@ export const backupSchema = z
 	.refine(
 		({ payments, archived }) => {
 			const ids = [...payments, ...archived].map((payment) => payment.id);
+
 			return new Set(ids).size === ids.length;
 		},
 		{ message: 'Повторяющиеся идентификаторы платежей' }

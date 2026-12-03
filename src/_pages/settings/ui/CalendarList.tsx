@@ -1,5 +1,5 @@
-import IconCheck from '@tabler/icons-react-native/IconCheck';
 import { Pressable, View } from 'react-native';
+import IconCheck from '@tabler/icons-react-native/IconCheck';
 
 import type { IWritableCalendar } from '@/shared/api/calendar.api';
 import { useTranslation } from '@/shared/i18n';

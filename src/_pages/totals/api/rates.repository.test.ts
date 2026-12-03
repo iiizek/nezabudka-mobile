@@ -1,6 +1,6 @@
 import type { ICbrRates } from '@/shared/api/rates.api';
 
-import { loadRates, saveRates, type RatesDatabase } from './rates.repository';
+import { loadRates, type RatesDatabase, saveRates } from './rates.repository';
 
 const rates: ICbrRates = {
 	date: '2026-11-24',
@@ -10,6 +10,7 @@ const rates: ICbrRates = {
 
 function createFakeDatabase(rows: unknown[] = []) {
 	const runs: unknown[][] = [];
+
 	const db = {
 		getAllAsync: async () => rows,
 		runAsync: async (...args: unknown[]) => {
@@ -17,6 +18,7 @@ function createFakeDatabase(rows: unknown[] = []) {
 		},
 		withTransactionAsync: async (task: () => Promise<void>) => task(),
 	} as unknown as RatesDatabase;
+
 	return { db, runs };
 }
 

@@ -1,5 +1,5 @@
-import { getPaymentStatus, parseDay, sortPaymentsByDue, sumByCurrency } from '@/entities/payment';
 import type { Payment, PaymentRepeat } from '@/entities/payment';
+import { getPaymentStatus, parseDay, sortPaymentsByDue, sumByCurrency } from '@/entities/payment';
 import { formatDayMonth, formatMoney, formatMonthName, i18n } from '@/shared/i18n';
 
 export type PaymentFilter = 'all' | 'soon' | 'overdue';
@@ -16,6 +16,7 @@ export interface IPaymentSection {
 /** Оставляет платежи, подходящие под фильтр; статус берётся из `getPaymentStatus`. */
 export function filterPayments(payments: Payment[], filter: PaymentFilter, today: Date): Payment[] {
 	if (filter === 'all') return payments;
+
 	return payments.filter((payment) => getPaymentStatus(parseDay(payment.due), today).kind === filter);
 }
 
@@ -62,5 +63,6 @@ export function groupPaymentsByMonth(payments: Payment[], today: Date): IPayment
 /** Собирает текст плашки после оплаты: новый срок или сообщение об архиве для разового платежа. */
 export function formatPaidMessage(name: string, repeat: PaymentRepeat, nextDue: string): string {
 	if (repeat === 'once') return i18n.t('payments.paidOnce', { name });
+
 	return i18n.t('payments.paidNext', { name, date: formatDayMonth(parseDay(nextDue)) });
 }

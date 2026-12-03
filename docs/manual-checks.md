@@ -42,7 +42,7 @@
 ### Шаги 1–2. База, навигация, ресурсы и стили
 
 Код
-- [app/_layout.tsx](../app/_layout.tsx) — корневой стек: вкладки, платёж, вход в модальном окне, фото чека на весь экран.
+- [app/_layout.tsx](../app/_layout.tsx) и [RootStack.tsx](../src/_app/navigation/RootStack.tsx) — провайдеры и корневой стек: вкладки, платёж, вход в модальном окне, фото чека на весь экран.
 - [app/(tabs)/_layout.tsx](<../app/(tabs)/_layout.tsx>) — три вкладки с иконками Tabler и своей панелью.
 - [app/payment/[id].tsx](../app/payment/[id].tsx) — маршрут с параметром; файлы в `app/` только реэкспортируют страницы из `src/_pages`.
 - [TabBar.tsx](../src/_app/navigation/TabBar.tsx) и [TabBarItem.tsx](../src/_app/navigation/TabBarItem.tsx) — своя нижняя панель: событие `tabPress` и `navigateToTab`.

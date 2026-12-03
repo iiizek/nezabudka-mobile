@@ -1,9 +1,8 @@
-import { Link } from 'expo-router';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { Link } from 'expo-router';
 
 import { usePaymentStore } from '@/entities/payment';
-
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';

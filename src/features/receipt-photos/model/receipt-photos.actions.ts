@@ -19,18 +19,24 @@ async function saveFromPicker(
 	launch: () => Promise<ImagePicker.ImagePickerResult>
 ): Promise<ReceiptPhotoResult> {
 	let pickedUri: string | undefined;
+
 	try {
 		const picked = await launch();
+
 		if (picked.canceled || !picked.assets[0]) return 'cancelled';
+
 		pickedUri = picked.assets[0].uri;
 		const stored = persistPhoto(pickedUri, paymentId);
 		const { photos, setPhoto } = useReceiptPhotosStore.getState();
 		const previous = photos[paymentId];
 		setPhoto(paymentId, { uri: stored, addedAt: Date.now() });
+
 		if (previous) deletePhotoFile(previous.uri);
+
 		return 'saved';
 	} catch (error) {
 		console.warn('Не удалось сохранить фото чека', error);
+
 		return 'failed';
 	} finally {
 		if (pickedUri) deletePhotoFile(pickedUri);
@@ -39,7 +45,9 @@ async function saveFromPicker(
 
 async function runExclusive(action: () => Promise<ReceiptPhotoResult>): Promise<ReceiptPhotoResult> {
 	if (busy) return 'cancelled';
+
 	busy = true;
+
 	try {
 		return await action();
 	} finally {
@@ -52,11 +60,14 @@ export function takeReceiptPhoto(paymentId: string): Promise<ReceiptPhotoResult>
 	return runExclusive(async () => {
 		try {
 			const permission = await ImagePicker.requestCameraPermissionsAsync();
+
 			if (!permission.granted) return 'denied';
 		} catch (error) {
 			console.warn('Не удалось запросить доступ к камере', error);
+
 			return 'failed';
 		}
+
 		return saveFromPicker(paymentId, () => ImagePicker.launchCameraAsync(PICKER_OPTIONS));
 	});
 }
@@ -70,7 +81,9 @@ export function pickReceiptPhoto(paymentId: string): Promise<ReceiptPhotoResult>
 export function removeReceiptPhoto(paymentId: string): void {
 	const { photos, removePhoto } = useReceiptPhotosStore.getState();
 	const current = photos[paymentId];
+
 	if (!current) return;
+
 	deletePhotoFile(current.uri);
 	removePhoto(paymentId);
 }

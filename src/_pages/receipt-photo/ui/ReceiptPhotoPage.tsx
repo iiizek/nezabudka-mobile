@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { usePaymentStore } from '@/entities/payment';
 import { useReceiptPhotoActions, useReceiptPhotosStore } from '@/features/receipt-photos';
+import { usePaymentStore } from '@/entities/payment';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Button } from '@/shared/ui/button';
@@ -20,9 +20,11 @@ export function ReceiptPhotoPage() {
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const router = useRouter();
+
 	const name = usePaymentStore(
 		(state) => [...state.payments, ...state.archived].find((item) => item.id === paymentId)?.name ?? ''
 	);
+
 	const photo = useReceiptPhotosStore((state) => state.photos[paymentId]);
 	const { busy, take, remove } = useReceiptPhotoActions(paymentId, () => router.back());
 	const [failedUri, setFailedUri] = useState<string | null>(null);

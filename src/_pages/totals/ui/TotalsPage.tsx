@@ -1,8 +1,7 @@
-import IconRefresh from '@tabler/icons-react-native/IconRefresh';
 import { ScrollView, View } from 'react-native';
+import IconRefresh from '@tabler/icons-react-native/IconRefresh';
 
 import { getMonthTotals, usePaymentStore } from '@/entities/payment';
-
 import { useTranslation } from '@/shared/i18n';
 import { IconButton } from '@/shared/ui/icon-button';
 import { ScreenHeader } from '@/shared/ui/screen-header';
@@ -19,6 +18,7 @@ import { RatesCard } from './RatesCard';
 export function TotalsPage() {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const payments = usePaymentStore((state) => state.payments);

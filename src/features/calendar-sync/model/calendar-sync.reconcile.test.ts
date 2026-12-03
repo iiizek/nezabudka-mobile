@@ -1,4 +1,4 @@
-import { initialPaymentState, usePaymentStore, type Payment } from '@/entities/payment';
+import { initialPaymentState, type Payment, usePaymentStore } from '@/entities/payment';
 import { deleteEvent, isCalendarAvailable, updateEvent } from '@/shared/api/calendar.api';
 
 import { getEventSignature } from '../lib/calendar-sync.utils';
@@ -9,6 +9,7 @@ import { initialCalendarSyncState, useCalendarSyncStore } from './calendar-sync.
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('@/shared/api/calendar.api', () => ({
 	isCalendarAvailable: jest.fn(),
 	requestCalendarAccess: jest.fn(),
@@ -32,6 +33,7 @@ const monthly: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const once: Payment = { ...monthly, id: 'p2', name: 'Налог', repeat: 'once' };
 
 /** Дожидается завершения всех поставленных в очередь задач слежения. */
@@ -77,6 +79,7 @@ describe('слежение за платежами', () => {
 			'e1',
 			expect.objectContaining({ startDate: new Date('2027-01-22T00:00:00.000Z') })
 		);
+
 		expect(useCalendarSyncStore.getState().events.p1.signature).toContain('2027-01-22');
 
 		usePaymentStore.getState().undoPaid(entryId!);
@@ -86,6 +89,7 @@ describe('слежение за платежами', () => {
 			'e1',
 			expect.objectContaining({ startDate: new Date('2026-12-22T00:00:00.000Z') })
 		);
+
 		expect(useCalendarSyncStore.getState().events.p1.signature).toContain('2026-12-22');
 	});
 
@@ -156,6 +160,7 @@ describe('слежение за платежами', () => {
 			archived: [],
 			history: [],
 		});
+
 		await settle();
 
 		expect(mockDelete).toHaveBeenCalledWith('e2');

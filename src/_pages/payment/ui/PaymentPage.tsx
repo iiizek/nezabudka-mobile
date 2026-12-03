@@ -1,8 +1,7 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { usePaymentStore } from '@/entities/payment';
-
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { Island } from '@/shared/ui/island';

@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import { i18n } from '@/shared/i18n';
 
-import { exportBackup, exportPaymentsCsv, importBackup, type ExportResult } from '../../model/data-files.actions';
+import { exportBackup, exportPaymentsCsv, type ExportResult, importBackup } from '../../model/data-files.actions';
 
 export type DataFilesOperation = 'csv' | 'backup' | 'import';
 
@@ -34,8 +34,10 @@ export function useDataFiles() {
 	async function run(kind: DataFilesOperation, action: () => Promise<void>) {
 		// Состояние обновляется после рендера, поэтому второе нажатие ловит флаг в ref.
 		if (running.current) return;
+
 		running.current = true;
 		setOperation(kind);
+
 		try {
 			await action();
 		} finally {
@@ -51,10 +53,14 @@ export function useDataFiles() {
 	const importJson = () =>
 		run('import', async () => {
 			const result = await importBackup(confirmReplace);
-			if (result.kind === 'imported') Alert.alert(i18n.t('data.imported'), i18n.t('data.importedMessage'));
-			else if (result.kind === 'invalid') Alert.alert(i18n.t('data.invalidTitle'), i18n.t('data.invalidMessage'));
-			else if (result.kind === 'unreadable')
+
+			if (result.kind === 'imported') {
+				Alert.alert(i18n.t('data.imported'), i18n.t('data.importedMessage'));
+			} else if (result.kind === 'invalid') {
+				Alert.alert(i18n.t('data.invalidTitle'), i18n.t('data.invalidMessage'));
+			} else if (result.kind === 'unreadable') {
 				Alert.alert(i18n.t('data.unreadableTitle'), i18n.t('data.unreadableMessage'));
+			}
 		});
 
 	return { operation, exportCsv, exportJson, importJson };

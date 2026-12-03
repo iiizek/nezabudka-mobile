@@ -7,6 +7,7 @@ const fresh: ICbrRates = {
 	USD: { value: 81, previous: 80 },
 	EUR: { value: 96, previous: 95 },
 };
+
 const stored: ICbrRates = { ...fresh, date: '2026-11-20' };
 
 function createDeps() {

@@ -1,4 +1,4 @@
-import { initialPaymentState, usePaymentStore, type IPaymentSnapshot, type Payment } from '@/entities/payment';
+import { initialPaymentState, type IPaymentSnapshot, type Payment, usePaymentStore } from '@/entities/payment';
 import { initialSettingsState, useSettingsStore } from '@/entities/settings';
 import { cancelAll, getNotificationAccess, isNotificationsAvailable, scheduleAt } from '@/shared/api/notifications.api';
 import { i18n } from '@/shared/i18n';
@@ -9,6 +9,7 @@ import { startPaymentNotifications, stopPaymentNotifications } from './payment-n
 jest.mock('@react-native-async-storage/async-storage', () =>
 	jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
 jest.mock('@/shared/api/notifications.api', () => ({
 	isNotificationsAvailable: jest.fn(),
 	getNotificationAccess: jest.fn(),
@@ -33,6 +34,7 @@ const monthly: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const once: Payment = { ...monthly, id: 'p2', name: 'Налог', repeat: 'once', due: '2026-12-25', remindDays: 0 };
 
 /** Уведомления, которые сейчас стоят у системы: название, текст и момент. */
@@ -62,14 +64,19 @@ beforeEach(async () => {
 	mockAvailable.mockReturnValue(true);
 	mockAccess.mockResolvedValue(true);
 	mockCancelAll.mockReset();
+
 	mockCancelAll.mockImplementation(async () => {
 		scheduled = [];
 	});
+
 	mockSchedule.mockReset();
+
 	mockSchedule.mockImplementation(async (content, at) => {
 		scheduled.push({ title: content.title, body: content.body, at });
+
 		return 'id';
 	});
+
 	jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
@@ -169,6 +176,7 @@ describe('слежение за уведомлениями', () => {
 			archived: [],
 			history: [],
 		};
+
 		usePaymentStore.getState().restoreSnapshot(snapshot);
 		await settle();
 

@@ -8,6 +8,7 @@ export type { ICurrencyTotal, IMonthTotals } from './lib/payment-totals.utils';
 export type { IPaymentSnapshot } from './lib/payment.rows.utils';
 export { initPaymentStorage } from './model/payment.persistence';
 export { initialPaymentState, usePaymentStore } from './model/payment.store';
+
 export type {
 	Currency,
 	IPaymentHistoryEntry,
@@ -16,4 +17,5 @@ export type {
 	PaymentValues,
 	RemindDays,
 } from './model/payment.types';
+
 export { PaymentCard } from './ui/PaymentCard';

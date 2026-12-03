@@ -8,8 +8,11 @@ export type SendTestNotificationResult = 'sent' | 'denied' | 'unavailable';
 /** Включает уведомления после выдачи разрешения; набор ставит слежение по смене флага. */
 export async function enableNotifications(): Promise<EnableNotificationsResult> {
 	if (!isNotificationsAvailable()) return 'unavailable';
+
 	if (!(await requestNotificationAccess())) return 'denied';
+
 	useSettingsStore.getState().setNotificationsEnabled(true);
+
 	return 'enabled';
 }
 
@@ -21,7 +24,10 @@ export function disableNotifications() {
 /** Показывает пробное уведомление, не трогая флаг и уведомления платежей. */
 export async function sendTestNotification(): Promise<SendTestNotificationResult> {
 	if (!isNotificationsAvailable()) return 'unavailable';
+
 	if (!(await requestNotificationAccess())) return 'denied';
+
 	await showNow({ title: i18n.t('notifications.testTitle'), body: i18n.t('notifications.testBody') });
+
 	return 'sent';
 }

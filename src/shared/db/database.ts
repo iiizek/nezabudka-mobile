@@ -9,6 +9,7 @@ let opening: Promise<SQLiteDatabase> | null = null;
 async function open(): Promise<SQLiteDatabase> {
 	const db = await openDatabaseAsync(DATABASE_NAME);
 	await runMigrations(db);
+
 	return db;
 }
 
@@ -16,7 +17,9 @@ async function open(): Promise<SQLiteDatabase> {
 export function openDatabase(): Promise<SQLiteDatabase> {
 	opening ??= open().catch((error: unknown) => {
 		opening = null;
+
 		throw error;
 	});
+
 	return opening;
 }

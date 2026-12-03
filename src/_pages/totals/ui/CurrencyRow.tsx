@@ -14,6 +14,7 @@ interface ICurrencyRowProps {
 export function CurrencyRow({ row }: ICurrencyRowProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	useTranslation();
 	const amount = formatCurrencyAmount(row.amount, row.currency, row.hasPayments);

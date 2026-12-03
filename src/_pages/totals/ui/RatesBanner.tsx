@@ -1,5 +1,5 @@
-import IconWifiOff from '@tabler/icons-react-native/IconWifiOff';
 import { View } from 'react-native';
+import IconWifiOff from '@tabler/icons-react-native/IconWifiOff';
 
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
@@ -17,9 +17,11 @@ interface IRatesBannerProps {
 export function RatesBanner({ result }: IRatesBannerProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const theme = useTheme();
+
 	if (!result || result.source === 'network') return null;
 
 	const text =

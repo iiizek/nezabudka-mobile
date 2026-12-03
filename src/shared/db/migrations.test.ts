@@ -1,13 +1,15 @@
-import { runMigrations, type MigratableDatabase } from './migrations';
+import { type MigratableDatabase, runMigrations } from './migrations';
 
 function createFakeDatabase(initialVersion: number) {
 	const calls: string[] = [];
 	let version = initialVersion;
+
 	const db: MigratableDatabase = {
 		getFirstAsync: (async () => ({ user_version: version })) as MigratableDatabase['getFirstAsync'],
 		execAsync: async (sql: string) => {
 			calls.push(sql);
 			const match = /PRAGMA user_version = (\d+)/.exec(sql);
+
 			if (match) version = Number(match[1]);
 		},
 		withTransactionAsync: async (task: () => Promise<void>) => {
@@ -16,6 +18,7 @@ function createFakeDatabase(initialVersion: number) {
 			calls.push('COMMIT');
 		},
 	};
+
 	return { db, calls, getVersion: () => version };
 }
 
@@ -35,6 +38,7 @@ describe('runMigrations', () => {
 			'PRAGMA user_version = 2',
 			'COMMIT',
 		]);
+
 		expect(getVersion()).toBe(2);
 	});
 

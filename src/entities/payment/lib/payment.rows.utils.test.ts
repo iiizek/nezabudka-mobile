@@ -11,7 +11,9 @@ const monthly: Payment = {
 	remindDays: 3,
 	note: '',
 };
+
 const once: Payment = { ...monthly, id: 'p2', name: 'Штраф', repeat: 'once', note: 'Срочно' };
+
 const entry: IPaymentHistoryEntry = {
 	id: 'h1',
 	paymentId: 'p1',

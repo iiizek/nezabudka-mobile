@@ -21,6 +21,7 @@ interface IMonthTotalsCardProps {
 export function MonthTotalsCard({ summary, rateNote, ready }: IMonthTotalsCardProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const { totalRub, rows } = summary;

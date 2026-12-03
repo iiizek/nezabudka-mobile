@@ -1,7 +1,7 @@
 import { Pressable, type PressableProps } from 'react-native';
 
 import { Icon, type IconComponent } from '../icons';
-import { createStyles, useTheme, type ThemeColors } from '../theme';
+import { createStyles, type ThemeColors, useTheme } from '../theme';
 
 interface IIconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 	icon: IconComponent;

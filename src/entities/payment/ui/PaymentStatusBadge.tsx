@@ -1,7 +1,7 @@
+import { View } from 'react-native';
 import IconBell from '@tabler/icons-react-native/IconBell';
 import IconClock from '@tabler/icons-react-native/IconClock';
 import IconExclamationMark from '@tabler/icons-react-native/IconExclamationMark';
-import { View } from 'react-native';
 
 import { Icon } from '@/shared/ui/icons';
 import { createStyles, useTheme } from '@/shared/ui/theme';

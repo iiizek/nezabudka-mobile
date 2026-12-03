@@ -1,10 +1,10 @@
-import { useLocales } from 'expo-localization';
 import { View } from 'react-native';
+import { useLocales } from 'expo-localization';
 
 import { resolveLanguage, useSettingsStore } from '@/entities/settings';
-import { languageNames, languages, useTranslation, type AppLanguage } from '@/shared/i18n';
+import { type AppLanguage, languageNames, languages, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
-import { SegmentedControl, type ISegmentOption } from '@/shared/ui/segmented-control';
+import { type ISegmentOption, SegmentedControl } from '@/shared/ui/segmented-control';
 import { createStyles } from '@/shared/ui/theme';
 
 const options: ISegmentOption<AppLanguage>[] = languages.map((language) => ({

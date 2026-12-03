@@ -20,6 +20,7 @@ interface IForecastCardProps {
 export function ForecastCard({ forecast, ready }: IForecastCardProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	const styles = useStyles();
 	const { t } = useTranslation();
 	const max = forecast ? Math.max(...forecast.map((item) => item.rub)) : 0;

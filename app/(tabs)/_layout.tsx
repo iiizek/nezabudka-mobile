@@ -1,8 +1,8 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IconAdjustmentsHorizontal from '@tabler/icons-react-native/IconAdjustmentsHorizontal';
 import IconChartBar from '@tabler/icons-react-native/IconChartBar';
 import IconReceipt from '@tabler/icons-react-native/IconReceipt';
 import { Tabs } from 'expo-router/js-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBar } from '@/_app';
 import { useTranslation } from '@/shared/i18n';

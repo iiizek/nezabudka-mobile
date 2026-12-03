@@ -22,6 +22,7 @@ describe('deleteNoteFile', () => {
 
 	it('не бросает ошибку, если удалить файл не удалось', () => {
 		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
 		MockFile.mockImplementation(
 			() =>
 				({

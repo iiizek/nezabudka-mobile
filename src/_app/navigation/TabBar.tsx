@@ -1,5 +1,5 @@
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { createStyles, useTheme } from '@/shared/ui/theme';
 
@@ -18,6 +18,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
 				const handlePress = () => {
 					const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+
 					if (!focused && !event.defaultPrevented) {
 						navigateToTab(route.key);
 					}

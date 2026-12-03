@@ -61,6 +61,7 @@ export function historyToRow(entry: IPaymentHistoryEntry): IHistoryRow {
 /** Превращает строку в платёж или возвращает `null`, если значения не из допустимого набора. */
 export function rowToPayment(row: IPaymentRow): Payment | null {
 	if (!currencies.includes(row.currency) || !repeats.includes(row.repeat)) return null;
+
 	if (!remindDays.includes(row.remind_days) || !Number.isFinite(row.amount)) return null;
 
 	return {
@@ -95,14 +96,18 @@ export function rowsToSnapshot(paymentRows: IPaymentRow[], historyRows: IHistory
 
 	for (const row of paymentRows) {
 		const payment = rowToPayment(row);
+
 		if (!payment) continue;
+
 		(row.archived === 1 ? archived : payments).push(payment);
 	}
 
 	const knownIds = new Set([...payments, ...archived].map((payment) => payment.id));
 	const history: IPaymentHistoryEntry[] = [];
+
 	for (const row of historyRows) {
 		const entry = rowToHistoryEntry(row);
+
 		if (entry && knownIds.has(entry.paymentId)) history.push(entry);
 	}
 

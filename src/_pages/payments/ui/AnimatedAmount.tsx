@@ -3,7 +3,6 @@ import { useAnimatedReaction, useReducedMotion, useSharedValue, withTiming } fro
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Currency } from '@/entities/payment';
-
 import { formatMoney, useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';
 import { useTheme } from '@/shared/ui/theme';
@@ -17,6 +16,7 @@ interface IAnimatedAmountProps {
 export function AnimatedAmount({ amount, currency }: IAnimatedAmountProps) {
 	// Текст берётся из глобального языка, поэтому результат нельзя кэшировать по пропсам.
 	'use no memo';
+
 	useTranslation();
 	const theme = useTheme();
 	const reducedMotion = useReducedMotion();
@@ -26,8 +26,10 @@ export function AnimatedAmount({ amount, currency }: IAnimatedAmountProps) {
 	useEffect(() => {
 		if (reducedMotion) {
 			progress.value = amount;
+
 			return;
 		}
+
 		progress.value = withTiming(amount, { duration: theme.duration.slow });
 	}, [amount, reducedMotion, progress, theme.duration.slow]);
 

@@ -2,11 +2,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import {
 	historyToRow,
-	paymentToRow,
-	rowsToSnapshot,
 	type IHistoryRow,
 	type IPaymentRow,
 	type IPaymentSnapshot,
+	paymentToRow,
+	rowsToSnapshot,
 } from '../lib/payment.rows.utils';
 
 export type PaymentDatabase = Pick<SQLiteDatabase, 'getAllAsync' | 'runAsync' | 'withTransactionAsync'>;
@@ -15,6 +15,7 @@ export type PaymentDatabase = Pick<SQLiteDatabase, 'getAllAsync' | 'runAsync' | 
 export async function loadPaymentSnapshot(db: PaymentDatabase): Promise<IPaymentSnapshot> {
 	const paymentRows = await db.getAllAsync<IPaymentRow>('SELECT * FROM payments');
 	const historyRows = await db.getAllAsync<IHistoryRow>('SELECT * FROM payment_history');
+
 	return rowsToSnapshot(paymentRows, historyRows);
 }
 
@@ -28,6 +29,7 @@ export async function savePaymentSnapshot(db: PaymentDatabase, snapshot: IPaymen
 			...snapshot.payments.map((payment) => paymentToRow(payment, false)),
 			...snapshot.archived.map((payment) => paymentToRow(payment, true)),
 		];
+
 		for (const row of rows) {
 			await db.runAsync(
 				'INSERT INTO payments (id, name, amount, currency, due, repeat, remind_days, note, archived) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -44,6 +46,7 @@ export async function savePaymentSnapshot(db: PaymentDatabase, snapshot: IPaymen
 				]
 			);
 		}
+
 		for (const entry of snapshot.history.map(historyToRow)) {
 			await db.runAsync(
 				'INSERT INTO payment_history (id, payment_id, paid_on, amount, currency, previous_due) VALUES (?, ?, ?, ?, ?, ?)',

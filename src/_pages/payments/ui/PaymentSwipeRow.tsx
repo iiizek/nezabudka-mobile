@@ -1,11 +1,11 @@
-import IconCheck from '@tabler/icons-react-native/IconCheck';
-import IconTrash from '@tabler/icons-react-native/IconTrash';
-import { useRef, type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { View } from 'react-native';
 import ReanimatedSwipeable, {
-	SwipeDirection,
 	type SwipeableMethods,
+	SwipeDirection,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import IconCheck from '@tabler/icons-react-native/IconCheck';
+import IconTrash from '@tabler/icons-react-native/IconTrash';
 
 import { useTranslation } from '@/shared/i18n';
 import { AppText } from '@/shared/ui/app-text';

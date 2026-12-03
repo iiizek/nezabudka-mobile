@@ -93,10 +93,13 @@ describe('payment store', () => {
 
 	describe('оплата, отмена и удаление', () => {
 		const today = new Date(2026, 10, 24);
+
 		const setup = (overrides: Partial<PaymentValues> = {}) => {
 			usePaymentStore.setState({ payments: [], history: [], archived: [] });
+
 			return usePaymentStore.getState().addPayment({ ...values, due: '2026-11-22', ...overrides });
 		};
+
 		const find = (id: string) => usePaymentStore.getState().payments.find((payment) => payment.id === id);
 
 		it('сдвигает срок месячного платежа и пишет историю с прежним сроком', () => {
@@ -106,6 +109,7 @@ describe('payment store', () => {
 			const { history } = usePaymentStore.getState();
 
 			expect(find(id)).toEqual({ id, ...values, due: '2026-12-22' });
+
 			expect(history).toEqual([
 				{
 					id: entryId,

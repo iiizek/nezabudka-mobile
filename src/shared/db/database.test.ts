@@ -6,10 +6,13 @@ jest.mock('./migrations', () => ({ runMigrations: (...args: unknown[]) => mockRu
 
 function loadModule(): typeof import('./database') {
 	let loaded: typeof import('./database') | undefined;
+
 	jest.isolateModules(() => {
 		loaded = jest.requireActual('./database');
 	});
+
 	if (!loaded) throw new Error('Модуль не загружен');
+
 	return loaded;
 }
 

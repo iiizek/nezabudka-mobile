@@ -1,6 +1,6 @@
+import { type ComponentProps, type ReactNode, useState } from 'react';
+import { TextInput, type TextInputProps, View } from 'react-native';
 import IconAlertCircle from '@tabler/icons-react-native/IconAlertCircle';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from '../app-text';
 import { Icon } from '../icons';
@@ -21,7 +21,6 @@ export function TextField({ label, error, accessory, multiline, onFocus, onBlur,
 	const theme = useTheme();
 	const styles = useStyles();
 	const [focused, setFocused] = useState(false);
-	const borderColor = error ? theme.colors.overdueInk : focused ? theme.colors.focus : 'transparent';
 
 	return (
 		<View style={styles.root}>
@@ -42,7 +41,12 @@ export function TextField({ label, error, accessory, multiline, onFocus, onBlur,
 						setFocused(false);
 						onBlur?.(event);
 					}}
-					style={[styles.input, multiline && styles.multiline, { borderColor }]}
+					style={[
+						styles.input,
+						multiline && styles.multiline,
+						focused && styles.focused,
+						error && styles.invalid,
+					]}
 				/>
 				{accessory}
 			</View>
@@ -74,6 +78,7 @@ const useStyles = createStyles((t) => ({
 		paddingHorizontal: t.space.md,
 		borderRadius: t.radius.field,
 		borderWidth: t.border.ring,
+		borderColor: 'transparent',
 		backgroundColor: t.colors.inset,
 		color: t.colors.ink,
 		...t.typography.body,
@@ -83,6 +88,12 @@ const useStyles = createStyles((t) => ({
 		minHeight: t.size.field + t.space.xl,
 		paddingVertical: t.space.md,
 		textAlignVertical: 'top',
+	},
+	focused: {
+		borderColor: t.colors.focus,
+	},
+	invalid: {
+		borderColor: t.colors.overdueInk,
 	},
 	error: {
 		flexDirection: 'row',

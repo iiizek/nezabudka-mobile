@@ -15,6 +15,7 @@ export async function shareTextFile(name: string, content: string, mimeType: str
 /** Открывает системный выбор файла и возвращает его текст; при отмене выбора возвращает `null`. */
 export async function pickTextFile(): Promise<string | null> {
 	const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+
 	if (result.canceled) return null;
 
 	return new File(result.assets[0].uri).text();

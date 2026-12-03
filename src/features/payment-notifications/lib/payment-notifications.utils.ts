@@ -1,4 +1,4 @@
-import { parseDay, type Currency, type Payment } from '@/entities/payment';
+import { type Currency, parseDay, type Payment } from '@/entities/payment';
 
 const NOTIFICATION_HOUR = 10;
 
@@ -16,6 +16,7 @@ export interface IPlannedNotification {
 /** Возвращает 10:00 по времени телефона в день «срок минус дни напоминания». */
 export function getFireTime(due: string, remindDays: number): Date {
 	const day = parseDay(due);
+
 	return new Date(day.getFullYear(), day.getMonth(), day.getDate() - remindDays, NOTIFICATION_HOUR);
 }
 
@@ -23,7 +24,9 @@ export function getFireTime(due: string, remindDays: number): Date {
 export function planNotifications(payments: Payment[], now: Date): IPlannedNotification[] {
 	return payments.flatMap((payment) => {
 		const fireAt = getFireTime(payment.due, payment.remindDays);
+
 		if (fireAt.getTime() <= now.getTime()) return [];
+
 		return [
 			{
 				paymentId: payment.id,

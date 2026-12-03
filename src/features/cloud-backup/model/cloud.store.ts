@@ -33,17 +33,20 @@ export const initialCloudState: ICloudState = {
 
 export const useCloudStore = create<ICloudState & ICloudActions>()((set) => ({
 	...initialCloudState,
+
 	setUser: (user) =>
 		set(
 			user
 				? { status: 'signedIn', uid: user.uid, email: user.email, backup: { state: 'unknown' } }
 				: { status: 'guest', uid: null, email: null, backup: { state: 'unknown' } }
 		),
+
 	setBackup: (backup) => set({ backup }),
 }));
 
 async function loadBackupInfo(uid: string) {
 	let backup: BackupStatus;
+
 	try {
 		const record = await readBackupDocument(uid);
 		backup = record ? { state: 'ready', ...getBackupInfo(record.savedAt, record.data) } : { state: 'none' };
@@ -63,6 +66,7 @@ export function startCloudSession() {
 
 	stopWatching = watchCloudUser((user) => {
 		useCloudStore.getState().setUser(user);
+
 		if (user) void loadBackupInfo(user.uid);
 	});
 }
